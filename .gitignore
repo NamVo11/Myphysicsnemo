@@ -187,6 +187,9 @@ slurm_logs/
 # Training run artifacts (checkpoints, tensorboard logs, exported fields)
 runs/
 .mplcache/
+.local/
+examples/structural_mechanics/crash/stats/
+examples/structural_mechanics/crash/output_run_*/
 
 # ASV
 .asv/

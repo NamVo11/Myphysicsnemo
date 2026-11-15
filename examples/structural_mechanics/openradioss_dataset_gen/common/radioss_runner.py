@@ -43,6 +43,7 @@ class RunnerConfig:
     max_parallel_jobs: int = 2
     omp_num_threads: str = "8"
     debug_mode: bool = False
+    stream_solver_output: bool = False
 
 
 def build_radioss_env(openradioss_root: str, omp_num_threads: str) -> dict:
@@ -81,6 +82,41 @@ def _run_d3plot_conversion(cwd: str, stem_name: str, env: dict, log_file) -> Non
     )
 
 
+def _run_logged_command(
+    cmd: list[str],
+    cwd: str,
+    env: dict,
+    log_path: str,
+    stream_output: bool,
+    prefix: str,
+) -> None:
+    if not stream_output:
+        with open(log_path, "w") as log:
+            subprocess.run(cmd, cwd=cwd, env=env, stdout=log, stderr=log, check=True)
+        return
+
+    with (
+        open(log_path, "w") as log,
+        subprocess.Popen(
+            cmd,
+            cwd=cwd,
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            bufsize=1,
+        ) as proc,
+    ):
+        if proc.stdout is not None:
+            for line in proc.stdout:
+                log.write(line)
+                log.flush()
+                print(f"{prefix} {line}", end="")
+        return_code = proc.wait()
+        if return_code != 0:
+            raise subprocess.CalledProcessError(return_code, cmd)
+
+
 def run_case(run_folder: str, cfg: RunnerConfig) -> bool:
     """Run Starter -> Engine -> VTK -> D3PLOT for one case folder."""
     starter_exe = os.path.join(cfg.openradioss_root, "exec/starter_linux64_gf")
@@ -99,20 +135,28 @@ def run_case(run_folder: str, cfg: RunnerConfig) -> bool:
 
     starter_cmd = [starter_exe, "-i", starter_file, "-nt", cfg.omp_num_threads]
     try:
-        with open(os.path.join(cwd, "starter.log"), "w") as log:
-            subprocess.run(
-                starter_cmd, cwd=cwd, env=env, stdout=log, stderr=log, check=True
-            )
+        _run_logged_command(
+            starter_cmd,
+            cwd=cwd,
+            env=env,
+            log_path=os.path.join(cwd, "starter.log"),
+            stream_output=cfg.stream_solver_output,
+            prefix=f"{log_prefix} [starter]",
+        )
     except subprocess.CalledProcessError:
         print(f"{log_prefix} FAIL: Starter. See starter.log")
         return False
 
     engine_cmd = [engine_exe, "-i", engine_file]
     try:
-        with open(os.path.join(cwd, "engine.log"), "w") as log:
-            subprocess.run(
-                engine_cmd, cwd=cwd, env=env, stdout=log, stderr=log, check=True
-            )
+        _run_logged_command(
+            engine_cmd,
+            cwd=cwd,
+            env=env,
+            log_path=os.path.join(cwd, "engine.log"),
+            stream_output=cfg.stream_solver_output,
+            prefix=f"{log_prefix} [engine]",
+        )
         print(f"{log_prefix} Simulation Complete.")
     except subprocess.CalledProcessError:
         print(f"{log_prefix} FAIL: Engine. See engine.log")
