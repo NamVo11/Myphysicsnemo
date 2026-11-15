@@ -11,6 +11,16 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[2]
+WORKSPACE_ROOT = REPO_ROOT.parent
+AI_COURSE_ROOT = WORKSPACE_ROOT.parent
+SHARED_VENV = Path(
+    os.environ.get("PHYSICSNEMO_VENV", WORKSPACE_ROOT / ".venv")
+).resolve()
+DEFAULT_CURATOR_ROOT = Path(
+    os.environ.get(
+        "PHYSICSNEMO_CURATOR_ROOT", AI_COURSE_ROOT / "physicsnemo-curator"
+    )
+).resolve()
 
 sys.path.insert(0, str(HERE))
 
@@ -181,7 +191,7 @@ def run_curator(
 ):
     output_dir.mkdir(parents=True, exist_ok=True)
     command = [
-        str(REPO_ROOT / ".venv/bin/physicsnemo-curator-etl"),
+        str(SHARED_VENV / "bin/physicsnemo-curator-etl"),
         "--config-dir=examples/structural_mechanics/crash/config",
         "--config-name=crash_etl",
         "serialization_format=vtp",
@@ -244,7 +254,7 @@ def main():
     parser.add_argument(
         "--curator-root",
         type=Path,
-        default=REPO_ROOT.parent / "physicsnemo-curator",
+        default=DEFAULT_CURATOR_ROOT,
     )
     args = parser.parse_args()
 
