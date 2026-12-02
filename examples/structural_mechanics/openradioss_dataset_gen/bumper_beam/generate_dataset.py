@@ -337,11 +337,24 @@ if __name__ == "__main__":
     DATASET_DIR = os.path.join(script_dir, "dataset")
 
     try:
+        doe_path = os.path.join(script_dir, "doe.json")
+        variations = DEFAULT_EXPERIMENT_SETUP
+        if os.path.isfile(doe_path):
+            with open(doe_path, encoding="utf-8") as f:
+                variations = json.load(f)
+            if not isinstance(variations, dict) or set(variations) != set(
+                DEFAULT_EXPERIMENT_SETUP
+            ):
+                raise ValueError(
+                    "doe.json must contain exactly the five default DoE axes."
+                )
+            print(f"Loading DoE from: {doe_path}")
+
         generate_dataset(
             STARTER_FILE,
             ENGINE_FILE,
             DATASET_DIR,
-            DEFAULT_EXPERIMENT_SETUP,
+            variations,
         )
         print("\nDataset generation complete.")
     except Exception as e:
