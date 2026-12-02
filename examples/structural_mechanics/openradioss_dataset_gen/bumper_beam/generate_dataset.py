@@ -41,6 +41,16 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from common.summary_utils import save_summaries  # noqa: E402
 
 
+def _replace_fixed_width_field(line, start, end, value):
+    """Replace one numeric Radioss field without shifting neighboring fields."""
+    field = f"{value:.12g}"
+    if len(field) > end - start:
+        raise ValueError(f"Value {value} does not fit columns {start + 1}-{end}.")
+    if len(line.rstrip("\r\n")) < end:
+        raise ValueError(f"Missing fixed-width field at columns {start + 1}-{end}.")
+    return line[:start] + field.rjust(end - start) + line[end:]
+
+
 def modify_radioss_file(
     input_path,
     output_path,
@@ -109,12 +119,12 @@ def modify_radioss_file(
                 tokens = [t for t in re.split(r"[,\s]+", clean) if t]
 
                 if rwall_data_line_count == 3 and "diameter" in rwall_updates:
-                    if len(tokens) >= 3:
-                        new_dia = rwall_updates["diameter"]
-                        tokens[2] = f"{new_dia:>20.12g}"
-                        f_out.write("".join(f"{t:>20}" for t in tokens) + "\n")
-                    else:
-                        f_out.write(line)
+                    # Diameter occupies columns 41-60 in /RWALL/CYL.
+                    f_out.write(
+                        _replace_fixed_width_field(
+                            line, 40, 60, rwall_updates["diameter"]
+                        )
+                    )
 
                 elif rwall_data_line_count == 4 and "origin" in rwall_updates:
                     if len(tokens) >= 3:
@@ -170,23 +180,13 @@ def modify_radioss_file(
             elif processing_prop:
                 prop_line_count += 1
                 if prop_line_count == 4:
-                    clean = sline.split("#")[0].strip()
-                    tokens = [t for t in re.split(r"[,\s]+", clean) if t]
-                    if len(tokens) >= 3:
-                        try:
-                            old_thick = float(tokens[2])
-                            tokens[2] = f"{old_thick * thick_scale:.4f}"
-                            f_out.write(
-                                "".join(
-                                    f"{t:>20}" if i == 2 else f"{t:>10}"
-                                    for i, t in enumerate(tokens)
-                                )
-                                + "\n"
-                            )
-                        except ValueError:
-                            f_out.write(line)
-                    else:
-                        f_out.write(line)
+                    # Thickness occupies columns 21-40 in /PROP/SHELL.
+                    old_thick = float(line[20:40])
+                    f_out.write(
+                        _replace_fixed_width_field(
+                            line, 20, 40, old_thick * thick_scale
+                        )
+                    )
                 else:
                     f_out.write(line)
 
