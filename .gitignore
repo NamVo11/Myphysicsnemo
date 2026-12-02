@@ -195,3 +195,7 @@ examples/structural_mechanics/crash/output_run_*/
 .asv/
 
 examples/structural_mechanics/mycrash/
+
+# Generated OpenRadioss datasets
+/examples/structural_mechanics/openradioss_dataset_gen/bumper_beam/dataset/
+/examples/structural_mechanics/openradioss_dataset_gen/bumper_beam/Bumper_Dataset/
