@@ -193,3 +193,5 @@ examples/structural_mechanics/crash/output_run_*/
 
 # ASV
 .asv/
+
+examples/structural_mechanics/mycrash/
