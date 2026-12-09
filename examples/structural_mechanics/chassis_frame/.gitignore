@@ -1,0 +1,14 @@
+# Local FE files and converted samples (never commit large binary data)
+/raw_data/
+/data_vtp/
+/outputs/
+/stats/
+/checkpoints/
+/tensorboard_logs/
+/output_*/
+/__pycache__/
+**/__pycache__/
+*.pyc
+/.hydra/
+/wandb/
+/.vscode/
