@@ -62,18 +62,16 @@ datapipe:
   dynamic_targets:
     - stress_vm
     - strain_vm
-    - effective_plastic_strain
   global_features:
     - thickness_part_2
-    - thickness_part_3
-    - thickness_part_4
-    - thickness_part_5
+    - force_negative_N
+    - force_positive_N
   sample_type: all_time_steps
   stats_dir: ${hydra:runtime.cwd}/stats
 
 model:
   functional_dim: 4  # 3 initial coordinates + 1 thickness feature
-  out_dim: 60  # 10 future states x (3 XYZ + 3 scalar targets)
-  global_dim: 4
+  out_dim: 50  # 10 future states x (3 XYZ + 2 scalar targets)
+  global_dim: 3
   attention_type: "GALE_FA"
   include_local_features: false

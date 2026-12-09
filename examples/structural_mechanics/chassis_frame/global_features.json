@@ -1,8 +1,7 @@
 {
   "Run001": {
     "thickness_part_2": 4,
-    "thickness_part_3": 4,
-    "thickness_part_4": 4,
-    "thickness_part_5": 5
+    "force_negative_N": -8000,
+    "force_positive_N": 8000
   }
 }

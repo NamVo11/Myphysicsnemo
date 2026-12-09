@@ -1,0 +1,47 @@
+{
+  "description": "225 cases; Run001 worst baseline thickness 4mm Fnegative -8000N Fpositive +8000N; section 2 only",
+  "thickness_mm": [
+    4,
+    4.375,
+    4.75,
+    5.125,
+    5.5,
+    5.875,
+    6.25,
+    6.625,
+    7
+  ],
+  "force_negative_N": [
+    -8000,
+    -7000,
+    -6000,
+    -5000,
+    -4000
+  ],
+  "force_positive_N": [
+    8000,
+    7000,
+    6000,
+    5000,
+    4000
+  ],
+  "thickness_scale": [
+    1,
+    1.09375,
+    1.1875,
+    1.28125,
+    1.375,
+    1.46875,
+    1.5625,
+    1.65625,
+    1.75
+  ],
+  "force_scales": [
+    1,
+    0.875,
+    0.75,
+    0.625,
+    0.5
+  ],
+  "num_runs": 225
+}

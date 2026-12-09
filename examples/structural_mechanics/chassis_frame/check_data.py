@@ -35,13 +35,13 @@ for name in ("thickness",):
     arr = np.asarray(poly.point_data[name])
     assert arr.shape == (poly.n_points,) and np.isfinite(arr).all(), name
     print(name, float(arr.min()), float(arr.max()))
-for prefix in ("cell_stress_vm", "cell_effective_plastic_strain", "strain_vm"):
+for prefix in ("cell_stress_vm", "strain_vm"):
     association = poly.cell_data
     if prefix == "strain_vm" and not any(k.startswith("strain_vm_t") for k in association):
         prefix = "cell_strain_vm"
     check_series(prefix, association, (poly.n_cells,))
 global_data = json.loads((root / "global_features.json").read_text())
 assert "Run001" in global_data
-for key in ("thickness_part_2", "thickness_part_3", "thickness_part_4", "thickness_part_5"):
+for key in ("thickness_part_2", "force_negative_N", "force_positive_N"):
     assert key in global_data["Run001"], key
 print("PASS: ready for single-sample training preprocessing")
