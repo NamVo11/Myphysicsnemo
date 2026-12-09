@@ -93,7 +93,18 @@ def main():
         rows.append(row)
         if not args.dry_run:
             dest=args.dataset/run
-            if dest.exists() and not args.overwrite:raise FileExistsError(str(dest)+" already exists")
+            if dest.exists() and not args.overwrite:
+                meta_path=dest/"parameters.json"
+                deck_path=dest/"1111.k"
+                if not meta_path.is_file() or not deck_path.is_file():
+                    raise FileExistsError(str(dest)+" exists but lacks a matching generated deck")
+                previous=json.loads(meta_path.read_text())
+                if previous!=row or deck_path.read_text(errors="replace")!=result:
+                    raise FileExistsError(str(dest)+" exists with different parameters/deck")
+                print("KEEP existing",run)
+                continue
+            if dest.exists() and args.overwrite and any(dest.glob("d3plot*")):
+                raise FileExistsError(str(dest)+" has solver results; refuse overwrite")
             dest.mkdir(parents=True,exist_ok=True)
             (dest/"1111.k").write_text(result)
             (dest/"parameters.json").write_text(json.dumps(row,indent=2)+"\n")
