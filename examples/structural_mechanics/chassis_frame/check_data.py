@@ -16,7 +16,7 @@ assert poly.n_points > 0 and poly.n_cells > 0
 print(f"Mesh: {poly.n_points} nodes, {poly.n_cells} shells")
 
 def check_series(prefix, arrays, shape, n=11):
-    names = sorted((x for x in arrays if re.fullmatch(prefix + r"_t\\d{3}", x)))
+    names = sorted((x for x in arrays if re.fullmatch(prefix + r"_t\d{3}", x)))
     expected = [f"{prefix}_t{i:03d}" for i in range(n)]
     if names != expected:
         raise ValueError(f"{prefix}: expected {expected}, found {names}")
