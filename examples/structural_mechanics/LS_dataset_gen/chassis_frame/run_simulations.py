@@ -21,7 +21,7 @@ def main():
         if status_file.is_file() and not a.rerun:
             status=json.loads(status_file.read_text())
             if status.get("success"):print("SKIP",q.name);continue
-        cmd=[a.solver,"i=1111.k",f"ncpu={a.cpus}","o=d3hsp"]
+        cmd=[a.solver,"i=chassis_frame.k",f"ncpu={a.cpus}","o=d3hsp"]
         print(q.name,cmd,"cwd",q)
         if a.dry_run:continue
         env=os.environ.copy();env["OMP_NUM_THREADS"]=str(a.cpus);env["MKL_NUM_THREADS"]=str(a.cpus)

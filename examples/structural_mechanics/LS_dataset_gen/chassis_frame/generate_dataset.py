@@ -67,7 +67,7 @@ def patch(source,t,negative,positive):
 
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("--template",type=Path,default=ROOT/"templates/1111.k")
+    p.add_argument("--template",type=Path,default=ROOT/"templates/chassis_frame.k")
     p.add_argument("--dataset",type=Path,default=ROOT/"dataset")
     p.add_argument("--only",help="Only generate one run, e.g. Run001")
     p.add_argument("--dry-run",action="store_true")
@@ -76,7 +76,7 @@ def main():
     d=json.loads((ROOT/"doe.json").read_text())
     cases=list(itertools.product(d["thickness_mm"],d["force_negative_N"],d["force_positive_N"]))
     if len(cases)!=225 or cases[0]!=(4,-8000,8000):raise ValueError("Unexpected DoE")
-    if not args.template.exists():raise FileNotFoundError("Copy verified 1111.k to "+str(args.template))
+    if not args.template.exists():raise FileNotFoundError("Copy verified chassis_frame.k to "+str(args.template))
     source=args.template.read_text(errors="replace")
     _,nodes=patch(source,4,-8000,8000)
     print("Validated nodes:",nodes,"cases:",len(cases))
@@ -95,7 +95,7 @@ def main():
             dest=args.dataset/run
             if dest.exists() and not args.overwrite:
                 meta_path=dest/"parameters.json"
-                deck_path=dest/"1111.k"
+                deck_path=dest/"chassis_frame.k"
                 if not meta_path.is_file() or not deck_path.is_file():
                     raise FileExistsError(str(dest)+" exists but lacks a matching generated deck")
                 previous=json.loads(meta_path.read_text())
@@ -106,7 +106,7 @@ def main():
             if dest.exists() and args.overwrite and any(dest.glob("d3plot*")):
                 raise FileExistsError(str(dest)+" has solver results; refuse overwrite")
             dest.mkdir(parents=True,exist_ok=True)
-            (dest/"1111.k").write_text(result)
+            (dest/"chassis_frame.k").write_text(result)
             (dest/"parameters.json").write_text(json.dumps(row,indent=2)+"\n")
     if args.dry_run:
         print("First/last:",rows[0],rows[-1]);return

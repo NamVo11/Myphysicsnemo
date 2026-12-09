@@ -1,6 +1,6 @@
 LS-DYNA chassis 225-run dataset generator.
 
-1. Place the verified, converged 11-state LS-DYNA deck in templates/1111.k (local; ignored).
+1. Place the verified, converged 11-state LS-DYNA deck in templates/chassis_frame.k (local; ignored).
 2. python generate_dataset.py --dry-run
 3. python generate_dataset.py --only Run001
 4. python run_simulations.py --solver /path/to/native-lsdyna-smp --only Run001
