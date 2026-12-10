@@ -15,6 +15,7 @@
 # limitations under the License.
 
 import copy
+import json
 import os
 import re
 from typing import Any, Callable, Optional
@@ -451,14 +452,19 @@ class CrashBaseDataset:
         if self.normalize_dynamic_targets and self.dynamic_targets:
             if self.split == "train" and self.stats_mode == "compute":
                 self.target_stats = self._compute_target_stats()
-                save_json(self.target_stats, target_stats_path)
+                with open(target_stats_path, "w", encoding="utf-8") as file:
+                    json.dump({
+                        key: {"mean": data["mean"].tolist(), "std": data["std"].tolist()}
+                        for key, data in self.target_stats.items()
+                    }, file, indent=2)
             else:
                 if not os.path.isfile(target_stats_path):
                     raise FileNotFoundError(
                         f"Target statistics {target_stats_path} missing. "
                         "Run training preprocessing first."
                     )
-                self.target_stats = load_json(target_stats_path)
+                with open(target_stats_path, encoding="utf-8") as file:
+                    self.target_stats = json.load(file)
                 if set(self.target_stats) != set(self.dynamic_targets):
                     raise ValueError(
                         f"Target statistics keys {list(self.target_stats)} do not match "
