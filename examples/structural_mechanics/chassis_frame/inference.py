@@ -62,6 +62,19 @@ def _extract_extra_fields(data: torch.Tensor, target_series: dict, T: int) -> di
     return out
 
 
+def denormalize_extra_fields(fields: dict, target_stats: dict) -> dict:
+    """Invert target Z-score before exporting predicted/exact VTP fields."""
+    out = {}
+    for name, frames in fields.items():
+        if name not in target_stats:
+            raise KeyError(f"Missing target stats for '{name}'")
+        stats = target_stats[name]
+        mu = torch.as_tensor(stats["mean"], device=frames[0].device, dtype=frames[0].dtype)
+        sigma = torch.as_tensor(stats["std"], device=frames[0].device, dtype=frames[0].dtype)
+        out[name] = [frame * sigma.view(1, -1) + mu.view(1, -1) for frame in frames]
+    return out
+
+
 def save_vtp_sequence(
     preds,
     exacts,
@@ -351,6 +364,11 @@ class InferenceWorker:
                 if exact_pos is not None
                 else None
             )
+
+            if getattr(dataset, "normalize_dynamic_targets", False):
+                pred_extra = denormalize_extra_fields(pred_extra, dataset.target_stats)
+                if exact_extra is not None:
+                    exact_extra = denormalize_extra_fields(exact_extra, dataset.target_stats)
 
             if self.write_vtp and os.path.isdir(vtp_frames_dir):
                 pred_dir = os.path.join(

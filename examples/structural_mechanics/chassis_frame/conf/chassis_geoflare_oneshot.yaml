@@ -62,6 +62,7 @@ datapipe:
   dynamic_targets:
     - stress_vm
     - strain_vm
+  normalize_dynamic_targets: true
   global_features:
     - thickness_part_2
     - force_negative_N

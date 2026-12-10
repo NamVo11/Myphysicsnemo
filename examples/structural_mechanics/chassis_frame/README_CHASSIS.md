@@ -66,3 +66,15 @@ other 224 design points.
 
 The code includes legacy Crash/Yaris paths copied for future adaptation;
 only `chassis_geoflare_oneshot.yaml` is supported as the chassis first test.
+
+## Multi-physics target normalization
+
+The chassis config enables `datapipe.normalize_dynamic_targets: true`.
+Training computes mean/std of stress_vm and strain_vm independently over
+all training runs, nodes, and 11 states, writing `stats/target_stats.json`.
+Validation/test use the saved training statistics and never recompute them.
+Both channels are Z-scored when building node_target; coordinate normalization
+and the original 5-channel MSE (no per-group weighting) remain unchanged.
+Inference reverses Z-scoring for predicted AND exact VTP scalar fields.
+Do not resume old checkpoints trained with unnormalized stress/strain.
+For a new training split, remove stale stats and use a fresh checkpoint directory.

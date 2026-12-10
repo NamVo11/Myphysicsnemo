@@ -35,6 +35,7 @@ FEATURE_STATS_FILE = "feature_stats.json"
 EDGE_STATS_FILE = "edge_stats.json"
 KNN_EDGE_STATS_FILE = "knn_edge_stats.json"
 GLOBAL_STATS_FILE = "global_stats.json"
+TARGET_STATS_FILE = "target_stats.json"
 EPS = 1e-8  # numerical stability for std
 
 
@@ -146,6 +147,7 @@ class CrashBaseDataset:
         static_features: Optional[list[str]] = None,
         dynamic_features: Optional[list[str]] = None,
         dynamic_targets: Optional[list[str]] = None,
+        normalize_dynamic_targets: bool = False,
         logger=None,
         dt: float = 5e-3,
         stats_dir: str = "stats",
@@ -169,6 +171,7 @@ class CrashBaseDataset:
         self.static_features = static_features if static_features is not None else []
         self.dynamic_features = dynamic_features or []
         self.dynamic_targets = dynamic_targets or []
+        self.normalize_dynamic_targets = bool(normalize_dynamic_targets)
         self.length = num_samples
         self.logger = logger or PythonLogger()
         self.dt = dt
@@ -443,6 +446,34 @@ class CrashBaseDataset:
                     f"Node stats file {node_stats_path} or feature stats file {feat_stats_path} not found"
                 )
 
+        target_stats_path = os.path.join(self._stats_dir, TARGET_STATS_FILE)
+        self.target_stats = {}
+        if self.normalize_dynamic_targets and self.dynamic_targets:
+            if self.split == "train" and self.stats_mode == "compute":
+                self.target_stats = self._compute_target_stats()
+                save_json(self.target_stats, target_stats_path)
+            else:
+                if not os.path.isfile(target_stats_path):
+                    raise FileNotFoundError(
+                        f"Target statistics {target_stats_path} missing. "
+                        "Run training preprocessing first."
+                    )
+                self.target_stats = load_json(target_stats_path)
+                if set(self.target_stats) != set(self.dynamic_targets):
+                    raise ValueError(
+                        f"Target statistics keys {list(self.target_stats)} do not match "
+                        f"configured dynamic_targets {self.dynamic_targets}"
+                    )
+            # Work on normalized tensors, keep VTP files unmodified.
+            for record in self.target_series_data:
+                for key in self.dynamic_targets:
+                    mean = torch.as_tensor(self.target_stats[key]["mean"], dtype=torch.float32)
+                    std = torch.as_tensor(self.target_stats[key]["std"], dtype=torch.float32)
+                    if record[key].ndim == 2:
+                        record[key] = (record[key] - mean[0]) / std[0]
+                    else:
+                        record[key] = (record[key] - mean.view(1, 1, -1)) / std.view(1, 1, -1)
+
         # Normalize trajectories and features
         for i in range(self.num_samples):
             self.mesh_pos_seq[i] = self._normalize_node_tensor(
@@ -591,6 +622,34 @@ class CrashBaseDataset:
             "norm_acc_mean": acc_mean,
             "norm_acc_std": acc_std,
         }
+
+    def _compute_target_stats(self):
+        """Per-target channelwise population mean/std over training runs, nodes and frames."""
+        stats = {}
+        for name in self.dynamic_targets:
+            count = 0
+            total = None
+            total_squared = None
+            for record in self.target_series_data:
+                values = record[name]
+                if values.ndim == 2:
+                    values = values.unsqueeze(-1)
+                flat = values.reshape(-1, values.shape[-1]).to(torch.float64)
+                if not torch.isfinite(flat).all():
+                    raise ValueError(f"Nonfinite dynamic target '{name}'")
+                count += flat.shape[0]
+                part = flat.sum(dim=0)
+                part_squared = (flat * flat).sum(dim=0)
+                total = part if total is None else total + part
+                total_squared = part_squared if total_squared is None else total_squared + part_squared
+            if not count:
+                raise ValueError(f"No samples for target '{name}'")
+            mean = total / count
+            variance = torch.clamp(total_squared / count - mean.square(), min=0)
+            # If all values are constant, scale 1 keeps outputs finite.
+            std = torch.where(variance > 1e-16, torch.sqrt(variance), torch.ones_like(variance))
+            stats[name] = {"mean": mean.float(), "std": std.float()}
+        return stats
 
     def _compute_feature_stats(self):
         # If no features, return empty stats compatible with normalization branch
