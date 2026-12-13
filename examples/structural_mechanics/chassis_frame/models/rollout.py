@@ -128,6 +128,9 @@ class GeoTransolverOneShot(GeoTransolver):
     input_kind = "points"
 
     def __init__(self, *args, **kwargs):
+        # In chassis displacement mode, the first three channels are standardized
+        # displacements (not positions). Do not add reference coordinates.
+        self.predict_displacement = bool(kwargs.pop("predict_displacement", False))
         self.rollout_steps = _oneshot_init(kwargs, "out_dim")
         super().__init__(*args, **kwargs)
 
@@ -185,7 +188,9 @@ class GeoTransolverOneShot(GeoTransolver):
             raw = super().forward(**inputs)
             geometry_tokens = None
         raw = raw.squeeze(0)
-        pred = _oneshot_add_coords(_oneshot_output(raw, N, T, Fo), coords)
+        pred = _oneshot_output(raw, N, T, Fo).float()
+        if not self.predict_displacement:
+            pred = _oneshot_add_coords(pred, coords)
         return pred, geometry_tokens
 
 

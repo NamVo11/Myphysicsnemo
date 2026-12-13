@@ -78,3 +78,25 @@ and the original 5-channel MSE (no per-group weighting) remain unchanged.
 Inference reverses Z-scoring for predicted AND exact VTP scalar fields.
 Do not resume old checkpoints trained with unnormalized stress/strain.
 For a new training split, remove stale stats and use a fresh checkpoint directory.
+
+## Displacement-normalized targets (chassis run v1)
+
+The chassis config now enables `datapipe.normalize_displacements: true` and
+`model.predict_displacement: true`. Input XYZ remain normalized by geometry
+`node_stats.pos_mean/pos_std`. For each training run, displacement is computed
+**in physical coordinates** as `XYZ[t]-XYZ[0]` for t=1..10. Across all
+training runs, these future frames and nodes determine `node_stats.disp_mean`
+and `node_stats.disp_std` (3 channels); data from test runs are excluded.
+Output XYZ target is `(displacement-disp_mean)/disp_std`, NOT normalized XYZ.
+The GeoTransolverOneShot wrapper no longer adds coords in this mode.
+At inference, positions are reconstructed using
+`XYZ0 + disp_mean + disp_std * normalized_displacement`.
+Stress/strain continue to use their separate target_stats.json Z-scores.
+The unweighted MSE over all 5 channels is unchanged.
+
+This change is incompatible with older checkpoints. The config now uses
+`./checkpoints_displacement_v1`, `./tensorboard_displacement_v1`, and
+`stats_displacement_v1` to avoid accidental reuse. Run training from the
+chassis_frame directory; change training.num_training_samples if your train
+split is not 215 samples. Never resume a checkpoint trained with position-
+normalized XYZ outputs.

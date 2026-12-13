@@ -149,6 +149,7 @@ class CrashBaseDataset:
         dynamic_features: Optional[list[str]] = None,
         dynamic_targets: Optional[list[str]] = None,
         normalize_dynamic_targets: bool = False,
+        normalize_displacements: bool = False,
         logger=None,
         dt: float = 5e-3,
         stats_dir: str = "stats",
@@ -173,6 +174,7 @@ class CrashBaseDataset:
         self.dynamic_features = dynamic_features or []
         self.dynamic_targets = dynamic_targets or []
         self.normalize_dynamic_targets = bool(normalize_dynamic_targets)
+        self.normalize_displacements = bool(normalize_displacements)
         self.length = num_samples
         self.logger = logger or PythonLogger()
         self.dt = dt
@@ -480,13 +482,37 @@ class CrashBaseDataset:
                     else:
                         record[key] = (record[key] - mean.view(1, 1, -1)) / std.view(1, 1, -1)
 
-        # Normalize trajectories and features
-        for i in range(self.num_samples):
-            self.mesh_pos_seq[i] = self._normalize_node_tensor(
-                self.mesh_pos_seq[i],
-                self.node_stats["pos_mean"],
-                self.node_stats["pos_std"],
+        # Store geometry and prediction targets on their *own* normalization scales.
+        # With normalize_displacements enabled, frame 0 stores normalized initial XYZ,
+        # while frames 1..T-1 store normalized (XYZ_t - XYZ_0) displacements.
+        # This reuses the trajectory buffer rather than duplicating it in RAM.
+        if self.normalize_displacements and not all(
+            key in self.node_stats for key in ("disp_mean", "disp_std")
+        ):
+            raise ValueError(
+                "node_stats.json lacks disp_mean/disp_std; recompute training statistics "
+                "with normalize_displacements=true before validation/inference."
             )
+        for i in range(self.num_samples):
+            raw_pos = self.mesh_pos_seq[i]
+            if self.normalize_displacements:
+                mean_u = self.node_stats["disp_mean"].view(1, 1, 3)
+                std_u = self.node_stats["disp_std"].view(1, 1, 3)
+                normalized_u = (raw_pos[1:] - raw_pos[:1] - mean_u) / std_u
+                normalized_initial = self._normalize_node_tensor(
+                    raw_pos[:1],
+                    self.node_stats["pos_mean"],
+                    self.node_stats["pos_std"],
+                )
+                self.mesh_pos_seq[i] = torch.cat(
+                    (normalized_initial, normalized_u), dim=0
+                )
+            else:
+                self.mesh_pos_seq[i] = self._normalize_node_tensor(
+                    raw_pos,
+                    self.node_stats["pos_mean"],
+                    self.node_stats["pos_std"],
+                )
             if self.node_features_data[i].numel() > 0:
                 mu = torch.as_tensor(
                     self.feature_stats.get("feature_mean", []), dtype=torch.float32
@@ -518,14 +544,14 @@ class CrashBaseDataset:
                 raise ValueError(
                     f"time_idx {time_idx} out of range [0, {self.num_steps - 1})"
                 )
-        pos_seq = self.mesh_pos_seq[batch_idx]  # [T,N,3]
+        pos_seq = self.mesh_pos_seq[batch_idx]  # frame0=geometry; future=displacement if enabled
         feats = self.node_features_data[batch_idx]  # [N,F]
         T, N, _ = pos_seq.shape
         F = feats.shape[1]
 
         x = {"coords": pos_seq[0], "features": feats}
 
-        # pos_seq[1:]: [T-1, N, 3]
+        # [T-1, N, 3]: normalized displacements when enabled, positions otherwise.
         pos_rollout = pos_seq[1:]
 
         if len(self.dynamic_targets) > 0:
@@ -620,7 +646,7 @@ class CrashBaseDataset:
         acc_var = torch.clamp(acc_meansqr - acc_mean * acc_mean, min=0.0)
         acc_std = torch.sqrt(acc_var + EPS)
 
-        return {
+        node_stats = {
             "pos_mean": pos_mean,
             "pos_std": pos_std,
             "norm_vel_mean": vel_mean,
@@ -628,6 +654,37 @@ class CrashBaseDataset:
             "norm_acc_mean": acc_mean,
             "norm_acc_std": acc_std,
         }
+        if self.normalize_displacements:
+            node_stats.update(self._compute_displacement_stats())
+        return node_stats
+
+    def _compute_displacement_stats(self):
+        """Mean/std per XYZ displacement over training nodes and future frames.
+
+        Use physical positions before geometric normalization. The first frame is
+        the displacement reference, and is deliberately excluded from targets.
+        """
+        total = torch.zeros(3, dtype=torch.float64)
+        total_sq = torch.zeros(3, dtype=torch.float64)
+        count = 0
+        for positions in self.mesh_pos_seq:
+            if positions.shape[0] < 2:
+                raise ValueError("Displacement normalization requires at least 2 frames")
+            # Subtract initial geometry BEFORE normalizing to retain small motions.
+            disp = positions[1:].to(torch.float64) - positions[:1].to(torch.float64)
+            flat = disp.reshape(-1, 3)
+            if not torch.isfinite(flat).all():
+                raise ValueError("Non-finite displacement in training trajectories")
+            total += flat.sum(dim=0)
+            total_sq += flat.square().sum(dim=0)
+            count += flat.shape[0]
+        if not count:
+            raise ValueError("Cannot compute displacement stats on an empty dataset")
+        mean = total / count
+        var = torch.clamp(total_sq / count - mean.square(), min=0.0)
+        # Constant components cannot be standardized; use a unit scale instead.
+        std = torch.where(var > 1e-16, torch.sqrt(var), torch.ones_like(var))
+        return {"disp_mean": mean.float(), "disp_std": std.float()}
 
     def _compute_target_stats(self):
         """Per-target channelwise population mean/std over training runs, nodes and frames."""

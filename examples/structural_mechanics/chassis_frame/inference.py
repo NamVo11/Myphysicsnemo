@@ -49,6 +49,23 @@ def denormalize_positions(
         raise AssertionError(f"Expected [N,3] or [T,N,3], got {y.shape}")
 
 
+def denormalize_displacement_positions(
+    normalized_u: torch.Tensor,
+    normalized_initial: torch.Tensor,
+    pos_mean: torch.Tensor,
+    pos_std: torch.Tensor,
+    disp_mean: torch.Tensor,
+    disp_std: torch.Tensor,
+) -> torch.Tensor:
+    """Return physical positions [T,N,3] from standardized displacements."""
+    reference = denormalize_positions(normalized_initial.float(), pos_mean, pos_std)
+    displacement = (
+        normalized_u.float() * disp_std.view(1, 1, 3)
+        + disp_mean.view(1, 1, 3)
+    )
+    return reference.unsqueeze(0) + displacement
+
+
 def _extract_extra_fields(data: torch.Tensor, target_series: dict, T: int) -> dict:
     """Extract extra fields from [N,T,Fo] tensor. Returns {name: list of [N,C] per timestep}."""
     if data.shape[2] <= 3 or not target_series:
@@ -357,13 +374,30 @@ class InferenceWorker:
                     sample.node_target, target_series, self.T
                 )
 
-            # Denormalize positions
-            pred_pos_denorm = denormalize_positions(pred_pos, pos_mean, pos_std)
-            exact_pos_denorm = (
-                denormalize_positions(exact_pos, pos_mean, pos_std)
-                if exact_pos is not None
-                else None
-            )
+            # New chassis representation: target XYZ are standardized displacements,
+            # while input XYZ are standardized initial coordinates. Invert each
+            # with its own training statistics and then add the initial geometry.
+            if getattr(dataset, "normalize_displacements", False):
+                mean_u = data_stats["node"]["disp_mean"]
+                std_u = data_stats["node"]["disp_std"]
+                initial = sample.node_features["coords"]
+                pred_pos_denorm = denormalize_displacement_positions(
+                    pred_pos, initial, pos_mean, pos_std, mean_u, std_u
+                )
+                exact_pos_denorm = (
+                    denormalize_displacement_positions(
+                        exact_pos, initial, pos_mean, pos_std, mean_u, std_u
+                    )
+                    if exact_pos is not None
+                    else None
+                )
+            else:
+                pred_pos_denorm = denormalize_positions(pred_pos, pos_mean, pos_std)
+                exact_pos_denorm = (
+                    denormalize_positions(exact_pos, pos_mean, pos_std)
+                    if exact_pos is not None
+                    else None
+                )
 
             if getattr(dataset, "normalize_dynamic_targets", False):
                 pred_extra = denormalize_extra_fields(pred_extra, dataset.target_stats)
@@ -413,6 +447,14 @@ def main(cfg: DictConfig):
     logger0 = RankZeroLoggingWrapper(logger, dist)
     logger0.file_logging()
     logging.getLogger().setLevel(logging.INFO)
+
+    if bool(cfg.datapipe.get("normalize_displacements", False)) != bool(
+        cfg.model.get("predict_displacement", False)
+    ):
+        raise ValueError(
+            "datapipe.normalize_displacements and model.predict_displacement "
+            "must have the same value"
+        )
 
     # Discover all .vtp files in the parent directory (flat layout)
     raw_data_dir_test = (

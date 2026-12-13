@@ -15,7 +15,7 @@
 # limitations under the License.
 
 # Chassis-frame nonlinear static LS-DYNA -> GeoFLARE one-shot.
-# One-sample smoke test, later extend to the 225-case thickness DoE.
+# 225-case thickness/loads DoE; train split currently 215 cases.
 # Run from examples/structural_mechanics/chassis_frame
 # @package _global_
 hydra:
@@ -43,14 +43,16 @@ training:
   start_lr: 0.0001
   end_lr: 0.0001
   num_time_steps: 11  # t000..t010, 10 targets
-  num_training_samples: 1  # Run001 for overfit/debug
-  num_validation_samples: 0  # no validation file for first smoke test
+  num_training_samples: 215  # 225 DoE - 10 held-out test runs
+  num_validation_samples: 0  # holdout is in data_vtp/test, no validation split yet
   num_dataloader_workers: 0
   validation_freq: 100
   save_checkpoint_freq: 100
   loss: mse
   loss_space: normalized
-  amp: false  # first debug run: avoid half-precision numerical surprises
+  amp: false  # retain original run setting
+  ckpt_path: ./checkpoints_displacement_v1  # never resume old position-normalized weights
+  tensorboard_log_dir: ./tensorboard_displacement_v1
 
 inference:
   raw_data_dir_test: ${hydra:runtime.cwd}/data_vtp/test
@@ -63,16 +65,18 @@ datapipe:
     - stress_vm
     - strain_vm
   normalize_dynamic_targets: true
+  normalize_displacements: true  # scale output XYZ by displacement mean/std
   global_features:
     - thickness_part_2
     - force_negative_N
     - force_positive_N
   sample_type: all_time_steps
-  stats_dir: ${hydra:runtime.cwd}/stats
+  stats_dir: ${hydra:runtime.cwd}/stats_displacement_v1
 
 model:
   functional_dim: 4  # 3 initial coordinates + 1 thickness feature
-  out_dim: 50  # 10 future states x (3 XYZ + 2 scalar targets)
+  out_dim: 50  # 10 future states x (3 displacement + 2 scalar targets)
+  predict_displacement: true  # return raw normalized displacement, without + coords
   global_dim: 3
   attention_type: "GALE_FA"
   include_local_features: false
