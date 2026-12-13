@@ -769,6 +769,21 @@ class Trainer:
 @hydra.main(version_base="1.3", config_path="conf", config_name="config")
 def main(cfg: DictConfig) -> None:
     """Run distributed crash training from a Hydra experiment configuration."""
+    if bool(cfg.datapipe.get("normalize_displacements", False)) != bool(
+        cfg.model.get("predict_displacement", False)
+    ):
+        raise ValueError(
+            "datapipe.normalize_displacements and model.predict_displacement "
+            "must have the same value: targets and model outputs must agree"
+        )
+    if cfg.datapipe.get("normalize_displacements", False) and (
+        cfg.training.get("loss", "mse") != "mse"
+        or cfg.training.get("loss_space", "normalized") != "normalized"
+    ):
+        raise ValueError(
+            "Chassis displacement Z-score mode currently requires "
+            "training.loss=mse and training.loss_space=normalized"
+        )
     configure_deterministic_training(bool(cfg.training.get("deterministic", False)))
     DistributedManager.initialize()
     dist = DistributedManager()
