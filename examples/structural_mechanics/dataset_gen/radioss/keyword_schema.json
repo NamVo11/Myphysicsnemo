@@ -1,0 +1,525 @@
+{
+  "schema_version": 1,
+  "solver": "radioss",
+  "description": "Initial Radioss Starter keyword layout registry for generic DoE; selected layouts, not the complete Radioss format.",
+  "conventions": {
+    "keyword_matching": "case_insensitive_exact_base_keyword_or_registered_alias",
+    "field_matching": "case_insensitive",
+    "row_index_base": 1,
+    "row_index_scope": "All records of same keyword in original file order.",
+    "selector_resolution": "Resolve original template IDs or indices before edits; reject missing/ambiguous matches.",
+    "format": "fixed_width",
+    "width_units": "characters",
+    "card_order": "Ordered cards after keyword header, ignoring # comment lines but retaining schema-defined blank cards and blank titles. Null fields are reserved slots, never editable.",
+    "header_matching": "Parse header segments using the declared keyword and header schema; do not assume last numeric segment is object ID.",
+    "scope": "Starter input only (_0000.rad); Engine input preserved unchanged.",
+    "unsupported_policy": "preserve_verbatim",
+    "unrecognized_layout_policy": "reject_edit",
+    "notes": "No include expansion, submodels, parameter substitution or automatic reference updates. Conditional layout changes require explicit support; do not infer card boundaries from comments."
+  },
+  "references": [
+    "https://help.altair.com/hwsolvers/rad/topics/solvers/rad/starter_input_r.htm",
+    "https://help.altair.com/hwsolvers/rad/topics/solvers/rad/prop_type1_shell_starter_r.htm",
+    "https://help.altair.com/hwsolvers/rad/topics/solvers/rad/cload_starter_r.htm",
+    "https://help.altair.com/hwsolvers/rad/topics/solvers/rad/mat_law2_plas_johns_starter_r.htm"
+  ],
+  "keywords": {
+    "/PROP/SHELL": {
+      "type": "object",
+      "header": [
+        {
+          "name": "prop_ID"
+        },
+        {
+          "name": "unit_ID",
+          "optional": true
+        }
+      ],
+      "selector": {
+        "type": "id",
+        "field": "prop_ID",
+        "source": "header"
+      },
+      "cards": [
+        {
+          "type": "text",
+          "fields": [
+            "TITLE"
+          ],
+          "allow_blank": true
+        },
+        {
+          "fields": [
+            "Ishell",
+            "Ismstr",
+            "Ish3n",
+            "Idrill",
+            "Ipinch",
+            null,
+            "P_Thick_Fail"
+          ],
+          "widths": [
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            20
+          ],
+          "allow_blank": true
+        },
+        {
+          "fields": [
+            "Hm",
+            "Hf",
+            "Hr",
+            "Dm",
+            "Dn"
+          ],
+          "widths": [
+            20,
+            20,
+            20,
+            20,
+            20
+          ],
+          "allow_blank": true
+        },
+        {
+          "fields": [
+            "N",
+            "Istrain",
+            "Thick",
+            "Ashear",
+            null,
+            "Ithick",
+            "Iplas",
+            "Ipos"
+          ],
+          "widths": [
+            10,
+            10,
+            20,
+            20,
+            10,
+            10,
+            10,
+            10
+          ],
+          "allow_blank": true
+        }
+      ],
+      "aliases": [
+        "/PROP/TYPE1"
+      ],
+      "notes": "Classic shell layout; check version-specific options before editing."
+    },
+    "/CLOAD": {
+      "type": "object",
+      "header": [
+        {
+          "name": "cload_ID"
+        },
+        {
+          "name": "unit_ID",
+          "optional": true
+        }
+      ],
+      "selector": {
+        "type": "id",
+        "field": "cload_ID",
+        "source": "header"
+      },
+      "cards": [
+        {
+          "type": "text",
+          "fields": [
+            "TITLE"
+          ],
+          "allow_blank": true
+        },
+        {
+          "fields": [
+            "funct_IDT",
+            "Dir",
+            "skew_ID",
+            "sensor_ID",
+            "grnod_ID",
+            null,
+            "Ascalex",
+            "Fscaley"
+          ],
+          "widths": [
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            20,
+            20
+          ]
+        }
+      ],
+      "notes": "Basic time-function form only; extra/conditional cards unsupported."
+    },
+    "/MAT/PLAS_JOHNS": {
+      "type": "object",
+      "header": [
+        {
+          "name": "mat_ID"
+        },
+        {
+          "name": "unit_ID",
+          "optional": true
+        }
+      ],
+      "selector": {
+        "type": "id",
+        "field": "mat_ID",
+        "source": "header"
+      },
+      "cards": [
+        {
+          "type": "text",
+          "fields": [
+            "TITLE"
+          ],
+          "allow_blank": true
+        },
+        {
+          "fields": [
+            "RHO_I"
+          ],
+          "widths": [
+            20
+          ]
+        },
+        {
+          "fields": [
+            "E",
+            "Nu",
+            "Iflag",
+            "VP",
+            "Pmin"
+          ],
+          "widths": [
+            20,
+            20,
+            10,
+            10,
+            20
+          ]
+        },
+        {
+          "fields": [
+            "a",
+            "b",
+            "n",
+            "EPS_p_max",
+            "SIG_max0"
+          ],
+          "widths": [
+            20,
+            20,
+            20,
+            20,
+            20
+          ]
+        },
+        {
+          "fields": [
+            "c",
+            "EPS_DOT_0",
+            "ICC",
+            "Fsmooth",
+            "F_cut",
+            "Chard"
+          ],
+          "widths": [
+            20,
+            20,
+            10,
+            10,
+            20,
+            20
+          ],
+          "allow_blank": true
+        },
+        {
+          "fields": [
+            "m",
+            "T_melt",
+            "rhoC_p",
+            "T_r",
+            "Tmax"
+          ],
+          "widths": [
+            20,
+            20,
+            20,
+            20,
+            20
+          ],
+          "allow_blank": true
+        }
+      ],
+      "aliases": [
+        "/MAT/LAW2",
+        "/MAT/LAW02"
+      ],
+      "requires_original": {
+        "Iflag": [
+          0,
+          null
+        ]
+      },
+      "layout_changing_fields": [
+        "Iflag"
+      ],
+      "notes": "Classic input only (Iflag blank/0); simplified input has different fields and must be rejected."
+    },
+    "/PART": {
+      "type": "object",
+      "header": [
+        {
+          "name": "part_ID"
+        },
+        {
+          "name": "unit_ID",
+          "optional": true
+        }
+      ],
+      "selector": {
+        "type": "id",
+        "field": "part_ID",
+        "source": "header"
+      },
+      "cards": [
+        {
+          "type": "text",
+          "fields": [
+            "TITLE"
+          ],
+          "allow_blank": true
+        },
+        {
+          "fields": [
+            "prop_ID",
+            "mat_ID",
+            null,
+            "Thick"
+          ],
+          "widths": [
+            10,
+            10,
+            10,
+            20
+          ]
+        }
+      ]
+    },
+    "/BCS": {
+      "type": "object",
+      "header": [
+        {
+          "name": "bcs_ID"
+        },
+        {
+          "name": "unit_ID",
+          "optional": true
+        }
+      ],
+      "selector": {
+        "type": "id",
+        "field": "bcs_ID",
+        "source": "header"
+      },
+      "cards": [
+        {
+          "type": "text",
+          "fields": [
+            "TITLE"
+          ],
+          "allow_blank": true
+        },
+        {
+          "fields": [
+            "Tra",
+            "rot",
+            "skew_ID",
+            "grnod_ID"
+          ],
+          "widths": [
+            6,
+            4,
+            10,
+            10
+          ]
+        }
+      ],
+      "notes": "Tra/rot are fixed-position DOF flag groups; preserve leading zeros."
+    },
+    "/RBE2": {
+      "type": "object",
+      "header": [
+        {
+          "name": "rbe2_ID"
+        },
+        {
+          "name": "unit_ID",
+          "optional": true
+        }
+      ],
+      "selector": {
+        "type": "id",
+        "field": "rbe2_ID",
+        "source": "header"
+      },
+      "cards": [
+        {
+          "type": "text",
+          "fields": [
+            "TITLE"
+          ],
+          "allow_blank": true
+        },
+        {
+          "fields": [
+            "node_ID",
+            "tra",
+            "rot",
+            "Skew_ID",
+            "grnd_ID"
+          ],
+          "widths": [
+            10,
+            6,
+            4,
+            10,
+            10
+          ]
+        }
+      ]
+    },
+    "/NODE": {
+      "type": "table",
+      "header": [
+        {
+          "name": "unit_ID",
+          "optional": true
+        }
+      ],
+      "selector": {
+        "type": "id",
+        "field": "node_ID",
+        "source": "data"
+      },
+      "cards": [
+        {
+          "fields": [
+            "node_ID",
+            "Xc",
+            "Yc",
+            "Zc"
+          ],
+          "widths": [
+            10,
+            20,
+            20,
+            20
+          ]
+        }
+      ]
+    },
+    "/SHELL": {
+      "type": "table",
+      "header": [
+        {
+          "name": "part_ID"
+        },
+        {
+          "name": "unit_ID",
+          "optional": true
+        }
+      ],
+      "selector": {
+        "type": "id",
+        "field": "shell_ID",
+        "source": "data"
+      },
+      "cards": [
+        {
+          "fields": [
+            "shell_ID",
+            "node_ID1",
+            "node_ID2",
+            "node_ID3",
+            "node_ID4",
+            null,
+            "phi_s",
+            "Thick"
+          ],
+          "widths": [
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            20,
+            20
+          ]
+        }
+      ]
+    },
+    "/SH3N": {
+      "type": "table",
+      "header": [
+        {
+          "name": "part_ID"
+        },
+        {
+          "name": "unit_ID",
+          "optional": true
+        }
+      ],
+      "selector": {
+        "type": "id",
+        "field": "tria_ID",
+        "source": "data"
+      },
+      "cards": [
+        {
+          "fields": [
+            "tria_ID",
+            "node_ID1",
+            "node_ID2",
+            "node_ID3",
+            null,
+            "phi_s",
+            "Thick"
+          ],
+          "widths": [
+            10,
+            10,
+            10,
+            10,
+            20,
+            20,
+            20
+          ]
+        }
+      ]
+    }
+  },
+  "preserve_only": {
+    "/FUNCT": "Predefine functions; change reference IDs.",
+    "/GRNOD/NODE": "Predefine node groups; change reference IDs.",
+    "/BEGIN": "Global settings retained.",
+    "/IMPLICIT": "Analysis switch retained.",
+    "/END": "Deck marker.",
+    "/PARAMETER": "Parameter substitution not supported."
+  }
+}
