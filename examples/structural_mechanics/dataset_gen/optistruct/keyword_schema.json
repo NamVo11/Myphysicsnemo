@@ -1,0 +1,283 @@
+{
+  "schema_version": 1,
+  "solver": "optistruct",
+  "description": "Initial OptiStruct Bulk Data layout registry for generic DoE; selected card layouts, not the complete solver format.",
+  "conventions": {
+    "keyword_matching": "exact_case_insensitive",
+    "field_matching": "case_insensitive",
+    "row_index_base": 1,
+    "row_index_scope": "All entries of the same keyword in original deck order; continuation lines do not create records.",
+    "selector_resolution": "Resolve against original template; reject missing or ambiguous selectors. ID fields may be string labels where permitted by the solver.",
+    "format": "free_field",
+    "supported_formats": [
+      "free_field"
+    ],
+    "future_formats": [
+      "small_fixed_8",
+      "large_fixed_16"
+    ],
+    "card_order": "First line starts with keyword; continuation lines belong to the preceding entry; cards list data fields only, excluding keyword and continuation marker. Preserve empty comma fields and reserved null positions.",
+    "scope": "Bulk Data between BEGIN BULK and ENDDATA only",
+    "unsupported_policy": "preserve_verbatim",
+    "unrecognized_layout_policy": "reject_edit",
+    "notes": "Do not alter unknown cards, includes, Case Control, or unsupported variants. No automatic reference updates. Layout-changing options require explicit support."
+  },
+  "references": [
+    "https://2025.help.altair.com/2025.1/hwsolvers/os/topics/solvers/os/guidelines_bulk_data_r.htm",
+    "https://help.altair.com/hwsolvers/os/topics/solvers/os/pshell_bulk_r.htm",
+    "https://help.altair.com/hwsolvers/os/topics/solvers/os/force_bulk_r.htm",
+    "https://help.altair.com/hwsolvers/os/topics/solvers/os/nlparm_bulk_r.htm"
+  ],
+  "keywords": {
+    "PSHELL": {
+      "type": "object",
+      "selector": {
+        "type": "id",
+        "field": "PID",
+        "source": "data"
+      },
+      "cards": [
+        {
+          "fields": [
+            "PID",
+            "MID1",
+            "T",
+            "MID2",
+            "12I/T3",
+            "MID3",
+            "TS/T",
+            "NSM"
+          ]
+        }
+      ],
+      "notes": "First card only; preserve or reject unsupported continuation layouts."
+    },
+    "MAT1": {
+      "type": "object",
+      "selector": {
+        "type": "id",
+        "field": "MID",
+        "source": "data"
+      },
+      "cards": [
+        {
+          "fields": [
+            "MID",
+            "E",
+            "G",
+            "NU",
+            "RHO",
+            "A",
+            "TREF",
+            "GE"
+          ]
+        }
+      ]
+    },
+    "MATS1": {
+      "type": "object",
+      "selector": {
+        "type": "id",
+        "field": "MID",
+        "source": "data"
+      },
+      "cards": [
+        {
+          "fields": [
+            "MID",
+            "TID",
+            "TYPE",
+            "H",
+            "YF",
+            "HR",
+            "LIMIT1",
+            "LIMIT2"
+          ]
+        }
+      ],
+      "notes": "Basic first card only; hardening variants and continuations unsupported."
+    },
+    "GRID": {
+      "type": "table",
+      "selector": {
+        "type": "id",
+        "field": "ID",
+        "source": "data"
+      },
+      "cards": [
+        {
+          "fields": [
+            "ID",
+            "CP",
+            "X1",
+            "X2",
+            "X3",
+            "CD",
+            "PS",
+            "SEID"
+          ]
+        }
+      ]
+    },
+    "CQUAD4": {
+      "type": "table",
+      "selector": {
+        "type": "id",
+        "field": "EID",
+        "source": "data"
+      },
+      "cards": [
+        {
+          "fields": [
+            "EID",
+            "PID",
+            "G1",
+            "G2",
+            "G3",
+            "G4",
+            "THETA/MCID",
+            "ZOFFS"
+          ]
+        }
+      ],
+      "notes": "First card only."
+    },
+    "CTRIA3": {
+      "type": "table",
+      "selector": {
+        "type": "id",
+        "field": "EID",
+        "source": "data"
+      },
+      "cards": [
+        {
+          "fields": [
+            "EID",
+            "PID",
+            "G1",
+            "G2",
+            "G3",
+            "THETA/MCID",
+            "ZOFFS"
+          ]
+        }
+      ],
+      "notes": "First card only."
+    },
+    "FORCE": {
+      "type": "table",
+      "selector": {
+        "type": "row_index"
+      },
+      "cards": [
+        {
+          "fields": [
+            "SID",
+            "GID",
+            "CID",
+            "F",
+            "N1",
+            "N2",
+            "N3",
+            "FLLW"
+          ]
+        }
+      ],
+      "notes": "Single GRID form; GSET continuation unsupported. Physical vector equals F times (N1,N2,N3)."
+    },
+    "SPC": {
+      "type": "table",
+      "selector": {
+        "type": "row_index"
+      },
+      "cards": [
+        {
+          "fields": [
+            "SID",
+            "G1",
+            "C1",
+            "D1",
+            "G2",
+            "C2",
+            "D2"
+          ]
+        }
+      ],
+      "notes": "One entry may contain two grid/constraint triplets; row index identifies the entry, not an individual triplet."
+    },
+    "PARAM": {
+      "type": "object",
+      "selector": {
+        "type": "id",
+        "field": "NAME",
+        "source": "data"
+      },
+      "cards": [
+        {
+          "fields": [
+            "NAME",
+            "VALUE1",
+            "VALUE2"
+          ]
+        }
+      ],
+      "notes": "Parameter-specific validation is outside this registry."
+    },
+    "NLPARM": {
+      "type": "object",
+      "selector": {
+        "type": "id",
+        "field": "ID",
+        "source": "data"
+      },
+      "cards": [
+        {
+          "fields": [
+            "ID",
+            "NINC",
+            "DT",
+            null,
+            null,
+            "MAXITER",
+            "CONV",
+            null
+          ]
+        },
+        {
+          "fields": [
+            "EPSU",
+            "EPSP",
+            "EPSW",
+            null,
+            null,
+            "MAXLS",
+            null,
+            "LSTOL"
+          ],
+          "optional": true
+        },
+        {
+          "fields": [
+            null,
+            "TTERM",
+            "MAXAUG",
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "optional": true
+        }
+      ]
+    }
+  },
+  "preserve_only": {
+    "SET": "Predefine sets and change reference fields elsewhere.",
+    "RBE2": "Variable-length dependent grid list.",
+    "NLADAPT": "Named parameter/value pairs and continuations; not yet registered.",
+    "NLOUT": "Named parameter/value pairs; not yet registered.",
+    "ENDDATA": "Deck marker.",
+    "INCLUDE": "Include expansion not supported."
+  }
+}
