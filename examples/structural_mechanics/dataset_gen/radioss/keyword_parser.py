@@ -43,3 +43,13 @@ class Parser(KeywordParser):
                     rows.pop()
                 out.append(self.record(rows,spec,header=header))
         return out
+
+
+def companion_files(template):
+    """Copy the matching Engine deck if it is present; never edit it."""
+    if template.name.lower().endswith("_0000.rad"):
+        engine = template.with_name(template.name[:-8]+"0001"+template.name[-4:])
+        if engine.is_file():
+            return [engine]
+        print(f"Warning: matching Engine input not found: {engine.name}")
+    return []
