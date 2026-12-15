@@ -1,0 +1,54 @@
+{
+  "sampling_method": "full_factorial",
+  "design_variables": [
+    {
+      "name": "thickness_part_2",
+      "keyword": "/PROP/SHELL",
+      "selector": 2,
+      "fields": [
+        "Thick"
+      ],
+      "values": [
+        4,
+        4.375,
+        4.75,
+        5.125,
+        5.5,
+        5.875,
+        6.25,
+        6.625,
+        7
+      ]
+    },
+    {
+      "name": "force_negative_N",
+      "keyword": "/CLOAD",
+      "selector": 4,
+      "fields": [
+        "Fscaley"
+      ],
+      "values": [
+        -8000,
+        -7000,
+        -6000,
+        -5000,
+        -4000
+      ]
+    },
+    {
+      "name": "force_positive_N",
+      "keyword": "/CLOAD",
+      "selector": 3,
+      "fields": [
+        "Fscaley"
+      ],
+      "values": [
+        8000,
+        7000,
+        6000,
+        5000,
+        4000
+      ]
+    }
+  ]
+}
