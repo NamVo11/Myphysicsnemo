@@ -45,14 +45,17 @@ class Parser(KeywordParser):
         return out
 
 
+def required_companions(template):
+    """The Engine deck must have the same basename as its Starter."""
+    if not template.name.lower().endswith("_0000.rad"):
+        raise ValueError(f"Expected a Radioss Starter ending in _0000.rad: {template}")
+    return [template.name[:-8]+"0001"+template.name[-4:]]
+
+
 def companion_files(template):
-    """Copy the matching Engine deck if it is present; never edit it."""
-    if template.name.lower().endswith("_0000.rad"):
-        engine = template.with_name(template.name[:-8]+"0001"+template.name[-4:])
-        if engine.is_file():
-            return [engine]
-        print(f"Warning: matching Engine input not found: {engine.name}")
-    return []
+    """Find the matching Engine beside the Starter; never edit it."""
+    engine = template.with_name(required_companions(template)[0])
+    return [engine] if engine.is_file() else []
 
 
 # Default main input discovery in the working directory's template folder.
