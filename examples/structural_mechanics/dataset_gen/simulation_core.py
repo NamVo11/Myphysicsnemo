@@ -14,6 +14,7 @@ class Stage:
     name: str
     command: tuple
     cwd: Path
+    scratch_dir: Path | None = None
 
 
 def wslpath(path, option):
@@ -99,6 +100,9 @@ def base_environment(cpus):
 
 
 def run_stage(stage, run_dir, env, stream=True):
+    if stage.scratch_dir is not None:
+        stage.scratch_dir.mkdir(parents=True, exist_ok=False)
+        print(f"[{run_dir.name}/{stage.name}] Scratch directory: {stage.scratch_dir}", flush=True)
     log_path = run_dir / f"{stage.name}.log"
     with log_path.open("w", encoding="utf-8") as log:
         if not stream:
