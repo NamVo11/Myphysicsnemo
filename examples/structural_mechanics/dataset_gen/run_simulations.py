@@ -38,8 +38,10 @@ def parse_arguments(argv=None):
     for name in ("executable", "input-file", "cpus", "parallel-jobs", "only",
                  "radioss-root", "starter-executable", "engine-executable", "memory"):
         p.add_argument("--"+name, nargs="?", const="")
-    for name in ("dry-run", "rerun", "stream-output"):
+    for name in ("dry-run", "rerun"):
         p.add_argument("--"+name, nargs="?", const=True, default=False, type=boolean_value)
+    p.add_argument("--stream-output", nargs="?", const=True, default=True,
+                   type=lambda value: True if not value.strip() else boolean_value(value))
     args = p.parse_args(argv)
     if optional_value(args.dataset) is None:
         p.error("--dataset must be a nonempty path")
