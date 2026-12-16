@@ -1,6 +1,33 @@
 { 
     "version": "2.0.0",
     "tasks": [
+        // =========================="Dataset: Generate FE Models"==========================
+        {
+            "label": "Dataset: Generate FE Models",
+            "type": "process",
+            "command": "${workspaceFolder}/../.venv/bin/python",
+            "args": [
+                "generate_dataset.py",
+                "--solver", "lsdyna", // lsdyna / optistruct / radioss
+                "--workdir", "test_lsdyna", // Relative to cwd, or an absolute path
+                "--template", "",
+                "--doe", "",
+                "--schema", "",
+                "--dataset", "",
+                "--only", "",
+                "--encoding", "",
+                "--companion", "",
+                "--dry-run", "false",
+                "--overwrite", "false"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/examples/structural_mechanics/dataset_gen",
+                "env": {
+                    "PYTHONPATH": "${workspaceFolder}:${env:PYTHONPATH}"
+                }
+            },
+            "problemMatcher": []
+        },
         // ==========================="Crash: Check VTP Reader"==========================
         {
             "label": "Crash: Check VTP Reader",
