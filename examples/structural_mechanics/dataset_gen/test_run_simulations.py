@@ -30,7 +30,11 @@ class RunnerTests(unittest.TestCase):
     def test_default_and_empty_arguments(self):
         self.assertEqual(vars(self.args()), vars(self.args(
             "--executable","","--input-file","false","--cpus","","--parallel-jobs","false",
-            "--only","","--dry-run","false","--rerun","","--stream-output","false")))
+            "--only","","--dry-run","false","--rerun","","--stream-output","")))
+        self.assertTrue(self.args().stream_output)
+        self.assertTrue(self.args("--stream-output","true").stream_output)
+        self.assertTrue(self.args("--stream-output").stream_output)
+        self.assertFalse(self.args("--stream-output","false").stream_output)
         self.assertEqual(self.args().cpus, 8)
         self.assertEqual(self.args().parallel_jobs, 1)
         self.assertTrue(self.args("--dry-run").dry_run)
