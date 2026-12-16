@@ -111,3 +111,68 @@ Test the first generated deck in the solver and verify the physics before
 running a large dataset. Run the regression tests using
 `python -m unittest discover -s . -p 'test_generate_dataset.py'` from this
 directory.
+
+
+## Run simulations
+
+After generation, run the common simulation entry point (no conversion):
+
+```bash
+python run_simulations.py --solver lsdyna --dataset test_lsdyna/dataset --only Run001 --dry-run
+python run_simulations.py --solver lsdyna --dataset test_lsdyna/dataset --only Run001
+```
+
+Only `--solver` and `--dataset` are required; paths are relative to the
+current directory unless absolute. The second task in `../11.json` is
+**Dataset: Run Simulations**, with Windows LS-DYNA and OptiStruct paths and
+native OpenCourant Starter/Engine paths set in its environment. Edit solver
+and dataset together. Outside the task, set the environment variables or
+provide executable overrides explicitly.
+
+| Option | Default |
+| --- | --- |
+| `--executable` | LSDYNA_EXECUTABLE or OPTISTRUCT_EXECUTABLE, then solver name on PATH; for Radioss, optional Starter override |
+| `--radioss-root` | OPENRADIOSS_ROOT or inferred from Starter's installation |
+| `--starter-executable` | RADIOSS_STARTER_EXECUTABLE or installation/PATH default |
+| `--engine-executable` | RADIOSS_ENGINE_EXECUTABLE or matching installation executable |
+| `--input-file` | Unique solver input in each Run directory; for Radioss, matching _0001.rad also required |
+| `--cpus` | 8 threads per job |
+| `--parallel-jobs` | 1 |
+| `--only` | All Runs |
+| `--dry-run`, `--rerun`, `--stream-output` | false |
+
+Optional arguments accept omitted, empty, or false placeholders. A supplied
+invalid value is an error. A supplied executable path or Radioss root overrides
+the task's environment defaults. Explicit executable paths are relative to
+the invocation directory unless absolute. Dry-run validates inputs/executables
+and prints commands without launching a solver or writing files.
+
+**WSL:** Windows drive paths are converted with wslpath. Windows .exe and .bat
+launch through cmd.exe; pushd maps the Run directory (including WSL UNC paths)
+and popd removes the temporary mapping. WSL interoperability, Windows
+permissions, license availability and solver support for the mapped location
+are required. If a Windows solver cannot use the mapped WSL filesystem,
+generate the dataset on a Windows-mounted drive (for example /mnt/c or /mnt/d)
+instead. Native OpenCourant runs in the Run directory directly.
+
+Every Run receives solver.log (LS-DYNA/OptiStruct) or starter.log and engine.log
+(Radioss), native output files and solver_status.json. Existing successful
+status is skipped only if the selected main input/Engine hashes match and
+recorded result files still exist and are nonempty. Additional include file
+changes are not tracked by this hash check; use --rerun after changing them.
+The runner does not delete old result files on rerun; only newly created or
+changed result/report files count toward success. If a solver refuses to
+overwrite existing outputs, archive those files manually before retrying.
+A stale .simulation_running lock may remain after forced termination; remove
+it only after confirming no solver process is active.
+
+Success requires exit code(s), a fresh normal-termination marker, and fresh
+native result artifacts. Supported result filename patterns are initial
+heuristics; inspect solver logs/status if a different output configuration
+is used. This does not verify physics or number of saved states. Radioss
+requires both Starter and Engine input decks and executes them in order.
+No VTK, H3D, or d3plot conversion is performed here.
+
+Test a single case first using --only Run001 and --dry-run true, followed by
+an actual run with --dry-run false. Increase parallel jobs only if CPU, RAM
+and licenses permit.
