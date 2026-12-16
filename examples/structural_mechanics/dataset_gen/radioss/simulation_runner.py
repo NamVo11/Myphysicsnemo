@@ -7,7 +7,7 @@ from simulation_core import executable_path, build_stage, base_environment, has_
 
 
 def configure(args):
-    root_value = args.radioss_root or os.environ.get("OPENRADIOSS_ROOT")
+    root_value = args.radioss_root or os.environ.get("OPENRADIOSS_ROOT") or os.environ.get("OPENRADIOSS_PATH")
     root = Path(root_value).expanduser().resolve() if root_value else None
     if root is not None and not root.is_dir():
         raise FileNotFoundError(f"OpenRadioss root not found: {root}")
@@ -38,7 +38,7 @@ def plan(run_dir, input_file, args, config):
     engine_file = matches[0]
     stages = [
         build_stage("starter", starter, ("-i", input_file.name, "-nt", str(args.cpus)), run_dir),
-        build_stage("engine", engine, ("-i", engine_file.name, "-nt", str(args.cpus)), run_dir),
+        build_stage("engine", engine, ("-i", engine_file.name), run_dir),
     ]
     return [input_file, engine_file], stages, env
 
