@@ -1,4 +1,5 @@
 """Runner regression tests using temporary decks and mocked WSL commands."""
+import base64
 import contextlib
 import importlib
 import io
@@ -46,17 +47,40 @@ class RunnerTests(unittest.TestCase):
             discover_input(self.run_dir,".k")
         self.assertEqual(discover_input(self.run_dir,".k",self.deck.name),self.deck)
 
+    def test_windows_exe_is_launched_directly(self):
+        exe = Path("/mnt/c/LSDYNA/ls-dyna.exe")
+        with patch("simulation_core.wslpath") as convert, patch("simulation_core.shutil.which") as which:
+            stage = build_stage("solver",exe,("i=arbitrary_model.k","ncpu=8"),self.run_dir)
+            convert.assert_not_called()
+            which.assert_not_called()
+        self.assertEqual(stage.command,(str(exe),"i=arbitrary_model.k","ncpu=8"))
+        self.assertEqual(stage.cwd,self.run_dir)
+
     def test_windows_batch_command_has_mapping_and_quoted_paths(self):
         exe = Path("/mnt/c/Program Files/Altair/optistruct.bat")
-        with patch("simulation_core.shutil.which",side_effect=lambda n: "/mnt/c/Windows/System32/cmd.exe" if n=="cmd.exe" else "/usr/bin/wslpath"), \
+        with patch("simulation_core.shutil.which",side_effect=lambda n: "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" if n=="powershell.exe" else "/usr/bin/wslpath"), \
              patch("simulation_core.wslpath",side_effect=[r"\\wsl.localhost\Ubuntu\home\user\Run001",
                                                          r"C:\Program Files\Altair\optistruct.bat","/mnt/c"]):
             stage = build_stage("solver",exe,("arbitrary model.fem","-nt","8"),self.run_dir)
-        script = stage.command[-1]
+        self.assertIn("-EncodedCommand",stage.command)
+        script = base64.b64decode(stage.command[-1]).decode("utf-16-le")
         self.assertIn('pushd "\\\\wsl.localhost\\Ubuntu\\home\\user\\Run001"',script)
         self.assertIn('call "C:\\Program Files\\Altair\\optistruct.bat" "arbitrary model.fem"',script)
         self.assertIn("popd & exit /b !FEA_RC!",script)
+        self.assertIn("exit $process.ExitCode",script)
         self.assertEqual(stage.cwd,Path("/mnt/c"))
+
+    def test_lsdyna_memory_and_spaced_termination(self):
+        adapter = importlib.import_module("lsdyna.simulation_runner")
+        config = (Path("/tmp/lsdyna"),{})
+        _,stages,_ = adapter.plan(self.run_dir,self.deck,self.args(),config)
+        self.assertIn("memory=7m",stages[0].command)
+        _,stages,_ = adapter.plan(self.run_dir,self.deck,self.args("--memory","20m"),config)
+        self.assertIn("memory=20m",stages[0].command)
+        (self.run_dir/"solver.log").write_text("N o r m a l   t e r m i n a t i o n\n")
+        (self.run_dir/"d3plot").write_bytes(b"results")
+        status = adapter.assess(self.run_dir,self.deck,{"solver.log","d3plot"},{"solver":0})
+        self.assertTrue(status["success"])
 
     def test_radioss_matching_engine_required(self):
         adapter = importlib.import_module("radioss.simulation_runner")
@@ -71,6 +95,8 @@ class RunnerTests(unittest.TestCase):
         inputs,stages,_ = adapter.plan(self.run_dir,starter,args,config)
         self.assertEqual(inputs,[starter,engine])
         self.assertEqual([s.name for s in stages],["starter","engine"])
+        self.assertEqual(stages[0].command,("/tmp/starter","-i",starter.name,"-nt","8"))
+        self.assertEqual(stages[1].command,("/tmp/engine","-i",engine.name))
 
     def test_fresh_output_and_resume(self):
         adapter = importlib.import_module("lsdyna.simulation_runner")
