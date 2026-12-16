@@ -28,6 +28,39 @@
             },
             "problemMatcher": []
         },
+        // =========================="Dataset: Run Simulations"==========================
+        {
+            "label": "Dataset: Run Simulations",
+            "type": "process",
+            "command": "${workspaceFolder}/../.venv/bin/python",
+            "args": [
+                "run_simulations.py",
+                "--solver", "lsdyna", // lsdyna / optistruct / radioss
+                "--dataset", "test_lsdyna/dataset", // Relative to cwd, or an absolute path
+                "--executable", "",
+                "--input-file", "",
+                "--cpus", "",
+                "--parallel-jobs", "",
+                "--only", "",
+                "--radioss-root", "",
+                "--starter-executable", "",
+                "--engine-executable", "",
+                "--dry-run", "false",
+                "--rerun", "false",
+                "--stream-output", "false"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/examples/structural_mechanics/dataset_gen",
+                "env": {
+                    "PYTHONPATH": "${workspaceFolder}:${env:PYTHONPATH}",
+                    "LSDYNA_EXECUTABLE": "C:\\LSDYNA\\program\\ls-dyna_smp_d_R13.1.1_winx64_ifort190.exe",
+                    "OPTISTRUCT_EXECUTABLE": "C:\\Program Files\\Altair\\2022.3\\hwsolvers\\scripts\\optistruct.bat",
+                    "RADIOSS_STARTER_EXECUTABLE": "/home/votrongnam/AI_course/opencourant/OpenCourant/exec/starter_linux64_gf",
+                    "RADIOSS_ENGINE_EXECUTABLE": "/home/votrongnam/AI_course/opencourant/OpenCourant/exec/engine_linux64_gf"
+                }
+            },
+            "problemMatcher": []
+        },
         // ==========================="Crash: Check VTP Reader"==========================
         {
             "label": "Crash: Check VTP Reader",
