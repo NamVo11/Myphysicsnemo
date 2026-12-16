@@ -140,9 +140,10 @@ provide executable overrides explicitly.
 | `--memory` | LS-DYNA only; 7m (override for larger models) |
 | `--parallel-jobs` | 1 |
 | `--only` | All Runs |
-| `--dry-run`, `--rerun`, `--stream-output` | false |
+| `--dry-run`, `--rerun` | false |
+| `--stream-output` | true (stream to terminal and log; explicit false disables terminal streaming) |
 
-Optional arguments accept omitted, empty, or false placeholders. A supplied
+Optional arguments accept omitted or empty placeholders; explicit false disables boolean options. A supplied
 invalid value is an error. A supplied executable path or Radioss root overrides
 the task's environment defaults. Explicit executable paths are relative to
 the invocation directory unless absolute. Dry-run validates inputs/executables
