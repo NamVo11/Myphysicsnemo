@@ -53,3 +53,7 @@ def companion_files(template):
             return [engine]
         print(f"Warning: matching Engine input not found: {engine.name}")
     return []
+
+
+# Default main input discovery in the working directory's template folder.
+TEMPLATE_SUFFIX = "_0000.rad"
