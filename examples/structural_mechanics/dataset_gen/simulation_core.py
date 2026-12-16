@@ -1,12 +1,12 @@
 """Common subprocess, WSL interoperability and output verification helpers."""
 from dataclasses import dataclass
 from pathlib import Path
+import base64
 import hashlib
 import os
 import re
 import shutil
 import subprocess
-import sys
 
 
 @dataclass(frozen=True)
@@ -48,32 +48,48 @@ def cmd_quote(value):
 
 
 def build_stage(name, executable, arguments, run_dir):
-    """Windows binaries need a Windows working directory, not a Linux cwd.
+    """Run native binaries and Windows .exe directly from WSL.
 
-    pushd maps a WSL UNC path to a temporary drive; popd removes that mapping.
-    CMD CALL is required for batch launchers. The original exit code is saved.
+    Batch launchers require Windows CMD. Invoke it from Windows PowerShell,
+    not through WSL's CMD argument translation. The encoded PowerShell script
+    passes the CMD command line verbatim and preserves its exit code.
     """
-    if executable.name.lower().endswith(".exe"):
+    if not executable.name.lower().endswith((".bat", ".cmd")):
         return Stage(name, (str(executable), *arguments), run_dir)
-    if executable.name.lower().endswith((".bat", ".cmd")):
-        if not shutil.which("wslpath"):
-            raise RuntimeError("Windows solver execution requires WSL and wslpath")
-        cmd = shutil.which("cmd.exe")
-        if not cmd:
-            raise RuntimeError("cmd.exe not found; enable WSL Windows interoperability")
-        win_dir = wslpath(run_dir, "-w")
-        win_exe = wslpath(executable, "-w")
-        invocation = " ".join([cmd_quote(win_exe), *(cmd_quote(a) for a in arguments)])
-        if executable.name.lower().endswith((".bat", ".cmd")):
-            invocation = "call " + invocation
-        script = (
-            f"pushd {cmd_quote(win_dir)} && "
-            f"({invocation} & set \"FEA_RC=!errorlevel!\" & popd & exit /b !FEA_RC!)"
-        )
-        # Launch CMD from a Windows-mounted directory, not a UNC directory.
-        cmd_cwd = Path(wslpath("C:\\", "-u"))
-        return Stage(name, (cmd, "/d", "/e:on", "/v:on", "/s", "/c", script), cmd_cwd)
-    return Stage(name, (str(executable), *arguments), run_dir)
+    if not shutil.which("wslpath"):
+        raise RuntimeError("Windows batch execution requires WSL and wslpath")
+    powershell = shutil.which("powershell.exe")
+    if not powershell:
+        raise RuntimeError("powershell.exe not found; enable WSL Windows interoperability")
+    win_dir = wslpath(run_dir, "-w")
+    win_exe = wslpath(executable, "-w")
+    invocation = "call " + " ".join([cmd_quote(win_exe), *(cmd_quote(a) for a in arguments)])
+    script = (
+        f"pushd {cmd_quote(win_dir)} && "
+        f"({invocation} & set \"FEA_RC=!errorlevel!\" & popd & exit /b !FEA_RC!)"
+    )
+    # The PowerShell script itself uses single-quoted strings, escaping apostrophes.
+    cmd_arguments = ("/d /e:on /v:on /c " + script).replace("'", "''")
+    ps_script = (
+        "$ErrorActionPreference = 'Stop'\n"
+        "try {\n"
+        "  $info = New-Object System.Diagnostics.ProcessStartInfo\n"
+        "  $info.FileName = $env:ComSpec\n"
+        "  $info.WorkingDirectory = $env:SystemRoot\n"
+        "  $info.UseShellExecute = $false\n"
+        f"  $info.Arguments = '{cmd_arguments}'\n"
+        "  $process = [System.Diagnostics.Process]::Start($info)\n"
+        "  $process.WaitForExit()\n"
+        "  exit $process.ExitCode\n"
+        "} catch {\n"
+        "  [Console]::Error.WriteLine($_.Exception.Message)\n"
+        "  exit 1\n"
+        "}\n"
+    )
+    encoded = base64.b64encode(ps_script.encode("utf-16-le")).decode("ascii")
+    cmd_cwd = Path(wslpath("C:\\", "-u"))
+    return Stage(name, (powershell, "-NoLogo", "-NoProfile", "-NonInteractive",
+                        "-EncodedCommand", encoded), cmd_cwd)
 
 
 def base_environment(cpus):
