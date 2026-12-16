@@ -53,7 +53,9 @@ def build_stage(name, executable, arguments, run_dir):
     pushd maps a WSL UNC path to a temporary drive; popd removes that mapping.
     CMD CALL is required for batch launchers. The original exit code is saved.
     """
-    if executable.name.lower().endswith((".bat", ".cmd", ".exe")):
+    if executable.name.lower().endswith(".exe"):
+        return Stage(name, (str(executable), *arguments), run_dir)
+    if executable.name.lower().endswith((".bat", ".cmd")):
         if not shutil.which("wslpath"):
             raise RuntimeError("Windows solver execution requires WSL and wslpath")
         cmd = shutil.which("cmd.exe")
