@@ -169,6 +169,12 @@ test with the dataset on a Windows-mounted drive (e.g. /mnt/c or /mnt/d).
 OpenCourant Starter gets -nt; Engine inherits OMP_NUM_THREADS and is invoked
 with -i only, matching the tested commands.
 
+With `--stream-output true`, OptiStruct also follows the main input's `.out`
+report while the solver runs (polling every 0.5 seconds). Report lines use a
+separate `[RunNNN/model.out]` prefix; stdout/stderr still go to `solver.log`.
+Only data flushed by the solver is visible; an untouched report from a previous
+run is not displayed. No report monitoring occurs with `--stream-output false`.
+
 Every Run receives solver.log (LS-DYNA/OptiStruct) or starter.log and engine.log
 (Radioss), native output files and solver_status.json. Existing successful
 status is skipped only if the selected main input/Engine hashes match and
