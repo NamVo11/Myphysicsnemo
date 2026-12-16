@@ -137,6 +137,7 @@ provide executable overrides explicitly.
 | `--engine-executable` | RADIOSS_ENGINE_EXECUTABLE or matching installation executable |
 | `--input-file` | Unique solver input in each Run directory; for Radioss, matching _0001.rad also required |
 | `--cpus` | 8 threads per job |
+| `--memory` | LS-DYNA only; 7m (override for larger models) |
 | `--parallel-jobs` | 1 |
 | `--only` | All Runs |
 | `--dry-run`, `--rerun`, `--stream-output` | false |
@@ -147,13 +148,18 @@ the task's environment defaults. Explicit executable paths are relative to
 the invocation directory unless absolute. Dry-run validates inputs/executables
 and prints commands without launching a solver or writing files.
 
-**WSL:** Windows drive paths are converted with wslpath. Windows .exe and .bat
-launch through cmd.exe; pushd maps the Run directory (including WSL UNC paths)
-and popd removes the temporary mapping. WSL interoperability, Windows
+**WSL:** Windows drive paths are converted with wslpath. Windows .exe
+(LS-DYNA) and native Linux binaries (OpenCourant) are launched directly in the
+Run directory. Windows .bat/.cmd (OptiStruct) launches through Windows
+PowerShell, which passes the command line directly to CMD. CMD uses pushd/popd
+to map the Run directory; this avoids WSL-to-CMD quoting problems.
+The encoded PowerShell command may appear in dry-run/status; it contains the
+batch invocation, not additional solver steps. WSL interoperability, Windows
 permissions, license availability and solver support for the mapped location
-are required. If a Windows solver cannot use the mapped WSL filesystem,
-generate the dataset on a Windows-mounted drive (for example /mnt/c or /mnt/d)
-instead. Native OpenCourant runs in the Run directory directly.
+are required. If the batch launcher still cannot use the WSL filesystem,
+test with the dataset on a Windows-mounted drive (e.g. /mnt/c or /mnt/d).
+OpenCourant Starter gets -nt; Engine inherits OMP_NUM_THREADS and is invoked
+with -i only, matching the tested commands.
 
 Every Run receives solver.log (LS-DYNA/OptiStruct) or starter.log and engine.log
 (Radioss), native output files and solver_status.json. Existing successful
