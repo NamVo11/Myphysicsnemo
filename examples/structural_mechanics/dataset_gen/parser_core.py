@@ -97,8 +97,12 @@ class KeywordParser:
 
     def records(self, keyword, spec):
         raise NotImplementedError
-
+    
+# return a list of instance of class Location needed to be modified. 
+# Each Location contains the line and column information of a component in fields of a keyword. ex: field T1 of "keyword": "*SECTION_SHELL", 
+# each time of calling this function coresponds to one design variable.
     def resolve(self, keyword, selector, fields):
+        
         key = keyword.upper()
         if key not in self.schema:
             raise ValueError(f"Unsupported keyword: {keyword}")
@@ -147,6 +151,9 @@ class KeywordParser:
             raise ValueError("Comment delimiter in field")
         return s
 
+# input a  list tuple of (Location, value), set the value to the location. (Location is an instance of class Location)
+# each time of call coresponds to a sample.
+# patch() không sửa file gốc và không tạo file mới trên ổ đĩa.
     def patch(self, edits):
         """Return a new deck from original locations; never mutate the template."""
         by_line = {}

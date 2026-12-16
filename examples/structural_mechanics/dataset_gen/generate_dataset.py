@@ -50,13 +50,14 @@ def generate_cases(variables):
     return (dict(zip(names, values))
             for values in itertools.product(*(v["values"] for v in variables)))
 
-
+# return dict[str, list[Location]], each location is an instance of class Location containing the line and column information needed to be modified.
 def validate_design_variables(parser, variables):
-    targets = {}
+    targets = {}   
     occupied = {}
     for var in variables:
         name = var["name"]
-        locs = parser.resolve(var["keyword"], var["selector"], var["fields"])
+        # each time of calling this function coresponds to one design variable, return a list of instance of class Location needed to be modified.
+        locs = parser.resolve(var["keyword"], var["selector"], var["fields"]) 
         targets[name] = locs
         for field, loc in zip(var["fields"], locs):
             for other,owner in occupied.get(loc.line, []):
@@ -167,12 +168,17 @@ def main():
     if args.template.name=="parameters.json":
         raise ValueError("Reserved template filename")
 
-    cases = [(f"Run{i:03d}",sample) for i,sample in enumerate(generate_cases(variables),1)]
-    selected = [(run,sample) for run,sample in cases if not args.only or run.lower()==args.only.lower()]
+    cases = [(f"Run{i:03d}",sample) for i,sample in enumerate(generate_cases(variables),1)] # list[tuple[str, dict]]
+
+    # if only, just get the appointed case, Ex: python generate_dataset.py ... --only Run003
+    selected = [(run,sample) for run,sample in cases if not args.only or run.lower()==args.only.lower()] 
     if not selected:
         raise ValueError(f"Unknown run: {args.only}")
     print(f"Total cases: {len(cases)}; selected: {len(selected)}")
     print(f"First/last selected: {selected[0]} / {selected[-1]}")
+
+    # dry run, just check if the model can be generated without writing files
+    # - Không sửa file template gốc, Không tạo hoặc lưu file mới, Vẫn thực hiện thay thế các giá trị trong bộ nhớ (RAM) để kiểm tra lỗi, Kết quả tạo ra không được lưu lại.
     if args.dry_run:
         for _,sample in selected:
             generate_model(parser,targets,sample).encode(args.encoding)
