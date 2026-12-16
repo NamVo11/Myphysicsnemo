@@ -1,0 +1,299 @@
+{ 
+    "version": "2.0.0",
+    "tasks": [
+        // ==========================="Crash: Check VTP Reader"==========================
+        {
+            "label": "Crash: Check VTP Reader",
+            "type": "process",
+            "command": "${workspaceFolder}/../.venv/bin/python",
+            "args": [
+                "tests/check_vtp_reader.py",
+                "--run-dir",
+                "${input:crashRunDir}"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/examples/structural_mechanics/crash",
+                "env": {
+                    "PYTHONPATH": "${workspaceFolder}:${env:PYTHONPATH}"
+                }
+            },
+            "problemMatcher": []
+        },
+        // ==========================="Crash: Check Datapipe"==========================
+        {
+            "label": "Crash: Check Datapipe",
+            "type": "process",
+            "command": "${workspaceFolder}/../.venv/bin/python",
+            "args": [
+                "tests/check_datapipe.py",
+                "--run-dir",
+                "${input:crashRunDir}"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/examples/structural_mechanics/crash",
+                "env": {
+                    "PYTHONPATH": "${workspaceFolder}:${env:PYTHONPATH}"
+                }
+            },
+            "problemMatcher": []
+        },
+        // ==========================="Crash: Check DataLoader"==========================
+        {
+            "label": "Crash: Check DataLoader",
+            "type": "process",
+            "command": "${workspaceFolder}/../.venv/bin/python",
+            "args": [
+                "tests/check_dataloader.py",
+                "--run-dir",
+                "${input:crashRunDir}"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/examples/structural_mechanics/crash",
+                "env": {
+                    "PYTHONPATH": "${workspaceFolder}:${env:PYTHONPATH}"
+                }
+            },
+            "problemMatcher": []
+        },
+        // =========================="Crash: Check Transolver Forward"==========================
+        {
+            "label": "Crash: Check Transolver Forward",
+            "type": "process",
+            "command": "${workspaceFolder}/../.venv/bin/python",
+            "args": [
+                "tests/check_forward.py",
+                "--run-dir",
+                "${input:crashRunDir}"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/examples/structural_mechanics/crash",
+                "env": {
+                    "PYTHONPATH": "${workspaceFolder}:${env:PYTHONPATH}"
+                }
+            },
+            "problemMatcher": []
+        },
+        // =========================="Crash: d3plot -> VTP"==========================
+        {
+            "label": "Crash: d3plot -> VTP",
+            "type": "process",
+            "command": "${workspaceFolder}/../.venv/bin/physicsnemo-curator-etl",
+            "args": [
+                "--config-dir=examples/structural_mechanics/crash/config",
+                "--config-name=crash_etl",
+                "serialization_format=vtp",
+                "etl.source.input_dir=${input:crashRunDir}/raw_data",
+                "serialization_format.sink.output_dir=${input:crashRunDir}/data_vtp",
+                "etl.transformations.crash_transform.wall_threshold=-1.0",
+                "etl.processing.num_processes=1"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/../../physicsnemo-curator",
+                "env": {
+                    "PYTHONPATH": "${workspaceFolder}/../../physicsnemo-curator:${workspaceFolder}/../../physicsnemo-curator/examples"
+                }
+            },
+            "problemMatcher": []
+        },
+        // =========================="Crash: Train Transolver"==========================
+        {
+            "label": "Crash: Train Transolver",
+            "type": "process",
+            "command": "${workspaceFolder}/../.venv/bin/torchrun",
+            "args": [
+                "--standalone",
+                "--nproc-per-node=1",
+                "train.py",
+                "reader=vtp",
+                "datapipe=point_cloud",
+                "model=transolver_time_conditional",
+                "training.raw_data_dir=${input:crashRunDir}/data_vtp/train",
+                "training.raw_data_dir_validation=${input:crashRunDir}/data_vtp/validate",
+                "training.num_training_samples=1",
+                "training.num_time_steps=11",
+                "training.num_validation_samples=0",
+                "training.validation_freq=500",
+                "training.num_dataloader_workers=0",
+                "training.epochs=150",
+                "training.save_chckpoint_freq=10",
+                "training.amp=false",
+                "training.use_apex=false",
+                "hydra.run.dir=${input:crashRunDir}/output"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/examples/structural_mechanics/crash",
+                "env": {
+                    "PYTHONPATH": "${workspaceFolder}:${env:PYTHONPATH}"
+                }
+            },
+            "problemMatcher": []
+        },
+        // =========================="Crash: Inference Transolver TC"==========================
+        {
+            "label": "Crash: Inference Transolver TC",
+            "type": "process",
+            "command": "${workspaceFolder}/../.venv/bin/python",
+            "args": [
+                "inference.py",
+                "reader=vtp",
+                "datapipe=point_cloud",
+                "model=transolver_time_conditional",
+                "inference.raw_data_dir_test=${input:crashRunDir}/data_vtp/test",
+                "training.num_time_steps=11",
+                "training.num_dataloader_workers=1",
+                "hydra.run.dir=${input:crashRunDir}/output"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/examples/structural_mechanics/crash",
+                "env": {
+                    "PYTHONPATH": "${workspaceFolder}:${env:PYTHONPATH}"
+                }
+            },
+            "problemMatcher": []
+        },
+        // =========================="Crash: Check Checkpoint"==========================
+        {
+            "label": "Crash: Check Checkpoint",
+            "type": "process",
+            "command": "${workspaceFolder}/../.venv/bin/python",
+            "args": [
+                "tests/check_checkpoint.py",
+                "--run-dir",
+                "${input:crashRunDir}"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/examples/structural_mechanics/crash",
+                "env": {
+                    "PYTHONPATH": "${workspaceFolder}:${env:PYTHONPATH}"
+                }
+            },
+            "problemMatcher": []
+        },
+        // =========================="Crash: Generate Bumper Data by Radioss"==========================
+        {
+            "label": "Crash: Generate Bumper Data by Radioss",
+            "type": "process",
+            "command": "${workspaceFolder}/../.venv/bin/python",
+            "args": [
+                "${workspaceFolder}/examples/structural_mechanics/crash/data_generator/by_radioss.py",
+                "--run-dir",
+                "${input:crashRunDir}",
+                "--h",
+                "1.2,1.6",
+                "--model-name",
+                "Bumper_Beam_AP_meshed",
+                "--np",
+                "1",
+                "--nt",
+                "2",
+                // PRODUCTION: comment/delete the next 4 lines.
+                // SMOKE TEST: keep the next 4 lines enabled.
+                "--engine-stop-time",
+                "1.0",
+                "--anim-dt",
+                "0.5",
+                "--overwrite"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/examples/structural_mechanics/crash",
+                "env": {
+                    "PYTHONPATH": "${workspaceFolder}:${env:PYTHONPATH}"
+                }
+            },
+            "problemMatcher": []
+        },
+        // =========================="Crash: Kill Radioss Processes"==========================
+        {
+            "label": "Crash: Kill Radioss Processes",
+            "type": "process",
+            "command": "${workspaceFolder}/../.venv/bin/python",
+            "args": [
+                "kill_process/kill_radioss.py",
+                "--include-launchers"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/examples/structural_mechanics/crash",
+                "env": {
+                    "PYTHONPATH": "${workspaceFolder}:${env:PYTHONPATH}"
+                }
+            },
+            "problemMatcher": []
+        },
+        // =========================="Crash: Kill OpenCourant Processes"==========================
+        {
+            "label": "Crash: Kill OpenCourant Processes",
+            "type": "process",
+            "command": "${workspaceFolder}/../.venv/bin/python",
+            "args": [
+                "kill_process/kill_opencourant.py",
+                "--include-converters",
+                "--include-drivers"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/examples/structural_mechanics/crash",
+                "env": {
+                    "PYTHONPATH": "${workspaceFolder}:${env:PYTHONPATH}"
+                }
+            },
+            "problemMatcher": []
+        },
+        // =========================="Crash: Generate Bumper Data by OpenRadioss"==========================
+        {
+            "label": "Crash: Generate Bumper Data by OpenCourant",
+            "type": "process",
+            "command": "${workspaceFolder}/../.venv/bin/python",
+            "args": [
+                "${workspaceFolder}/examples/structural_mechanics/openradioss_dataset_gen/by_openradioss.py",
+                "--raw-data-dir",
+                "${input:crashRunDir}/raw_data",
+                "--vtp-output-dir",
+                "${input:crashRunDir}/data_vtp",
+                "--global-features-path",
+                "${input:crashRunDir}/global_features.json",
+                "--template-dir",
+                "${input:crashRunDir}/raw_data/template",
+                "--model-name",
+                "Bumper_Beam_AP_meshed",
+                "--geometry-scales",
+                "1.0,1.0,1.0",
+                "--velocities",
+                "none",
+                "--thickness-scales",
+                //"1.0, 0.7",
+                "1.0,0.95,0.9,0.8,0.85,0.75,0.7,0.65,0.6,0.55,0.5,0.45,0.4,0.35,0.3,0.25,0.2,0.15,0.1",
+                "--rwall-diameters",
+                "none",
+                "--rwall-origins",
+                "none",
+                "--max-parallel-jobs", //Song song theo case
+                "1",
+                "--num-threads",       // Song song bên trong mỗi case
+                "8",
+                // PRODUCTION: comment/delete the next 4 lines.
+                // SMOKE TEST: keep the next 4 lines enabled.
+                //"--engine-stop-time",
+                //"0.2",
+                //"--anim-dt",
+                //"0.1",
+                "--openradioss-root",
+                "${workspaceFolder}/../../opencourant/OpenCourant",
+                // STREAM: keep this line enabled to print Starter/Engine output in terminal.
+                "--stream-solver-output",
+                "--overwrite"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/examples/structural_mechanics/openradioss_dataset_gen"
+            },
+            "problemMatcher": []
+        }
+    ],
+    // =========================="Inputs"==========================
+    "inputs": [
+    {
+        "id": "crashRunDir",
+        "type": "promptString",
+        "description": "Crash run directory",
+        "default": "${workspaceFolder}/examples/structural_mechanics/crash/runs/test_bumper"
+    }
+]
+}
