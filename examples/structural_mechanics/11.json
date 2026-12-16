@@ -48,7 +48,7 @@
                 "--engine-executable", "",
                 "--dry-run", "false",
                 "--rerun", "false",
-                "--stream-output", "false"
+                "--stream-output", "true"
             ],
             "options": {
                 "cwd": "${workspaceFolder}/examples/structural_mechanics/dataset_gen",
