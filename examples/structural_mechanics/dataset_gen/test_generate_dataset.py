@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from generate_dataset import generate_cases, generate_model, validate_design_variables, check_existing
+from generate_dataset import generate_cases, generate_model, validate_design_variables, check_existing, parse_arguments, resolve_arguments
 
 ROOT = Path(__file__).resolve().parent
 
@@ -72,6 +72,79 @@ class GeneratorTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 check_existing(dest,{"model.k":b"new"},True)
             self.assertEqual((dest/"d3plot").read_bytes(),b"results")
+
+
+class ArgumentTests(unittest.TestCase):
+    def resolve(self, solver, workdir, *options):
+        args = parse_arguments(["--solver",solver,"--workdir",str(workdir),*options])
+        adapter = importlib.import_module(f"{solver}.keyword_parser")
+        return resolve_arguments(args,adapter)
+
+    def test_default_paths_for_all_solvers(self):
+        for solver,filename in [("lsdyna","model.k"),("optistruct","model.fem"),
+                                ("radioss","model_0000.rad")]:
+            with self.subTest(solver=solver), tempfile.TemporaryDirectory() as tmp:
+                workdir = Path(tmp).resolve()
+                folder = workdir/"template"
+                folder.mkdir()
+                (folder/filename).touch()
+                (folder/"doe.json").touch()
+                if solver=="radioss":
+                    (folder/"model_0001.rad").touch()
+                defaults = self.resolve(solver,workdir)
+                placeholders = self.resolve(solver,workdir,
+                    "--template","","--doe","false","--schema","","--dataset","false",
+                    "--encoding","","--only","false","--companion","","--companion","false",
+                    "--dry-run","false","--overwrite","")
+                self.assertEqual(vars(defaults),vars(placeholders))
+                self.assertEqual(defaults.template,folder/filename)
+                self.assertEqual(defaults.doe,folder/"doe.json")
+                self.assertEqual(defaults.schema,ROOT/solver/"keyword_schema.json")
+                self.assertEqual(defaults.dataset,workdir/"dataset")
+                self.assertEqual(defaults.encoding,"utf-8")
+                self.assertFalse(defaults.dry_run)
+                self.assertFalse(defaults.overwrite)
+                self.assertFalse(defaults.dataset.exists())
+
+    def test_overrides_and_boolean_flags(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workdir = Path(tmp).resolve()
+            for filename in ["other.k","custom_doe.json","custom_schema.json","extra.k"]:
+                (workdir/filename).touch()
+            args = self.resolve("lsdyna",workdir,
+                "--template","other.k","--doe",str(workdir/"custom_doe.json"),
+                "--schema","custom_schema.json","--dataset","new_output",
+                "--only","Run002","--encoding","ascii","--companion","extra.k",
+                "--companion","","--dry-run","true","--overwrite")
+            self.assertEqual(args.template,workdir/"other.k")
+            self.assertEqual(args.doe,workdir/"custom_doe.json")
+            self.assertEqual(args.schema,workdir/"custom_schema.json")
+            self.assertEqual(args.dataset,workdir/"new_output")
+            self.assertEqual(args.companion,[workdir/"extra.k"])
+            self.assertEqual(args.only,"Run002")
+            self.assertEqual(args.encoding,"ascii")
+            self.assertTrue(args.dry_run)
+            self.assertTrue(args.overwrite)
+
+    def test_missing_or_ambiguous_template_and_no_fallback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workdir = Path(tmp).resolve()
+            folder = workdir/"template"
+            folder.mkdir()
+            (folder/"doe.json").touch()
+            with self.assertRaisesRegex(ValueError,"found 0"):
+                self.resolve("lsdyna",workdir)
+            (folder/"first.k").touch()
+            (folder/"second.K").touch()
+            with self.assertRaisesRegex(ValueError,"found 2"):
+                self.resolve("lsdyna",workdir)
+            args = self.resolve("lsdyna",workdir,"--template","template/first.k")
+            self.assertEqual(args.template,folder/"first.k")
+            with self.assertRaisesRegex(ValueError,"doe file does not exist"):
+                self.resolve("lsdyna",workdir,"--template","template/first.k",
+                             "--doe","missing.json")
+            with self.assertRaisesRegex(ValueError,"template file does not exist"):
+                self.resolve("lsdyna",workdir,"--template","missing.k")
 
 
 if __name__=="__main__":
