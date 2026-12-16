@@ -6,6 +6,7 @@ import io
 import json
 from pathlib import Path
 import tempfile
+import sys
 import unittest
 from unittest.mock import patch
 
@@ -117,11 +118,43 @@ class RunnerTests(unittest.TestCase):
             _,second,_ = adapter.plan(self.run_dir,deck,args(),config)
             scratch = first[0].scratch_dir
             self.assertEqual(scratch.parent,config[2])
+            self.assertEqual(first[0].report_path,deck.with_suffix(".out"))
             self.assertNotEqual(scratch,second[0].scratch_dir)
             self.assertFalse(scratch.exists())
             self.assertEqual(first[0].command[-2:],("-tmpdir",convert(scratch,"-w")))
             self.assertEqual(adapter.configure(args("--scratch-dir",r"D:\custom"))[2],
                              self.dataset/"custom")
+
+    def test_optistruct_report_stream(self):
+        from simulation_core import Stage, run_stage
+        report = self.run_dir/"model.out"
+        report.write_text("OLD REPORT\n")
+        code = (
+            "from pathlib import Path; "
+            "Path('model.out').write_text('ITERATION 0\\nANALYSIS COMPLETED.'); "
+            "print('launcher output')"
+        )
+        stage = Stage("solver",(sys.executable,"-c",code),self.run_dir,
+                      report_path=report)
+        terminal = io.StringIO()
+        with contextlib.redirect_stdout(terminal):
+            self.assertEqual(run_stage(stage,self.run_dir,{},True),0)
+        output = terminal.getvalue()
+        self.assertIn("[Run001/model.out] ITERATION 0",output)
+        self.assertIn("[Run001/model.out] ANALYSIS COMPLETED.",output)
+        self.assertIn("[Run001/solver] launcher output",output)
+        self.assertNotIn("OLD REPORT",output)
+        self.assertEqual((self.run_dir/"solver.log").read_text(),"launcher output\n")
+        unchanged = Stage("solver",(sys.executable,"-c","print('unchanged')"),
+                          self.run_dir,report_path=report)
+        terminal = io.StringIO()
+        with contextlib.redirect_stdout(terminal):
+            self.assertEqual(run_stage(unchanged,self.run_dir,{},True),0)
+        self.assertNotIn("[Run001/model.out] ANALYSIS COMPLETED.",terminal.getvalue())
+        terminal = io.StringIO()
+        with contextlib.redirect_stdout(terminal):
+            self.assertEqual(run_stage(stage,self.run_dir,{},False),0)
+        self.assertEqual(terminal.getvalue(),"")
 
     def test_scratch_creation_and_success_cleanup(self):
         from simulation_core import Stage, run_stage
