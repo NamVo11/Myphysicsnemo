@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import subprocess
+import threading
 
 
 @dataclass(frozen=True)
@@ -15,6 +16,7 @@ class Stage:
     command: tuple
     cwd: Path
     scratch_dir: Path | None = None
+    report_path: Path | None = None
 
 
 def wslpath(path, option):
@@ -99,6 +101,68 @@ def base_environment(cpus):
     return env
 
 
+def report_signature(path):
+    try:
+        st = path.stat()
+        return (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
+    except OSError:
+        return None
+
+
+def follow_report(path, run_dir, stop, initial_signature):
+    """Tail a solver report without blocking stdout or replaying an untouched old report."""
+    offset = 0
+    pending = b""
+    identity = None
+    anchor = b""
+    started = False
+
+    def emit(line):
+        print(f"[{run_dir.name}/{path.name}] {line.decode('utf-8', errors='replace').rstrip(chr(13))}",
+              flush=True)
+
+    def poll():
+        nonlocal offset, pending, identity, anchor, started
+        sig = report_signature(path)
+        if sig is None or (not started and sig == initial_signature):
+            return
+        try:
+            with path.open("rb") as report:
+                st = os.fstat(report.fileno())
+                current = (st.st_dev, st.st_ino)
+                # Handle truncation or replacement on reruns, even if the file
+                # grows past the previous offset before the next poll.
+                if identity != current or st.st_size < offset:
+                    offset, pending, anchor = 0, b"", b""
+                elif anchor:
+                    report.seek(offset - len(anchor))
+                    if report.read(len(anchor)) != anchor:
+                        offset, pending, anchor = 0, b"", b""
+                report.seek(offset)
+                data = report.read()
+                offset = report.tell()
+                report.seek(max(0, offset - 64))
+                anchor = report.read(min(64, offset))
+                identity = current
+                started = True
+        except OSError:
+            # A Windows writer may temporarily deny shared access; retry.
+            return
+        if data:
+            lines = (pending + data).split(b"\n")
+            pending = lines.pop()
+            for line in lines:
+                emit(line)
+
+    while not stop.is_set():
+        poll()
+        stop.wait(0.5)
+    # Flush the last bytes after the launcher has exited.
+    poll()
+    if pending:
+        emit(pending)
+
+
 def run_stage(stage, run_dir, env, stream=True):
     if stage.scratch_dir is not None:
         stage.scratch_dir.mkdir(parents=True, exist_ok=False)
@@ -109,14 +173,28 @@ def run_stage(stage, run_dir, env, stream=True):
             proc = subprocess.run(stage.command, cwd=stage.cwd, env=env,
                                   stdout=log, stderr=subprocess.STDOUT, check=False)
             return proc.returncode
-        with subprocess.Popen(stage.command, cwd=stage.cwd, env=env, stdout=subprocess.PIPE,
-                              stderr=subprocess.STDOUT, text=True, errors="replace",
-                              bufsize=1) as proc:
-            for line in proc.stdout:
-                log.write(line)
-                log.flush()
-                print(f"[{run_dir.name}/{stage.name}] {line}", end="", flush=True)
-            return proc.wait()
+        stop = threading.Event()
+        follower = None
+        if stage.report_path is not None:
+            initial = report_signature(stage.report_path)
+            print(f"[{run_dir.name}/{stage.name}] Following {stage.report_path.name}", flush=True)
+            follower = threading.Thread(target=follow_report,
+                                        args=(stage.report_path, run_dir, stop, initial),
+                                        daemon=True)
+            follower.start()
+        try:
+            with subprocess.Popen(stage.command, cwd=stage.cwd, env=env, stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT, text=True, errors="replace",
+                                  bufsize=1) as proc:
+                for line in proc.stdout:
+                    log.write(line)
+                    log.flush()
+                    print(f"[{run_dir.name}/{stage.name}] {line}", end="", flush=True)
+                return proc.wait()
+        finally:
+            stop.set()
+            if follower is not None:
+                follower.join()
 
 
 def snapshot(run_dir):
