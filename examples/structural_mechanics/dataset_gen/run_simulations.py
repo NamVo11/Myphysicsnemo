@@ -36,7 +36,7 @@ def parse_arguments(argv=None):
     p.add_argument("--solver", required=True, choices=solvers)
     p.add_argument("--dataset", required=True, help="Directory containing Run folders")
     for name in ("executable", "input-file", "cpus", "parallel-jobs", "only",
-                 "radioss-root", "starter-executable", "engine-executable"):
+                 "radioss-root", "starter-executable", "engine-executable", "memory"):
         p.add_argument("--"+name, nargs="?", const="")
     for name in ("dry-run", "rerun", "stream-output"):
         p.add_argument("--"+name, nargs="?", const=True, default=False, type=boolean_value)
@@ -47,10 +47,15 @@ def parse_arguments(argv=None):
     if not args.dataset.is_dir():
         p.error(f"Dataset directory not found: {args.dataset}")
     for name in ("executable", "input_file", "only", "radioss_root",
-                 "starter_executable", "engine_executable"):
+                 "starter_executable", "engine_executable", "memory"):
         setattr(args, name, optional_value(getattr(args, name)))
     args.cpus = positive_int(args.cpus, 8, "--cpus")
     args.parallel_jobs = positive_int(args.parallel_jobs, 1, "--parallel-jobs")
+    if args.memory is not None:
+        if args.solver != "lsdyna":
+            p.error("--memory is only supported for LS-DYNA")
+        if not re.fullmatch(r"[1-9]\d*[kKmMgG]?", args.memory):
+            p.error("--memory must be a positive LS-DYNA memory value, e.g. 7m")
     if args.solver != "radioss" and any((args.radioss_root, args.starter_executable, args.engine_executable)):
         p.error("Radioss-specific executable options require --solver radioss")
     if args.input_file and (Path(args.input_file).name != args.input_file
