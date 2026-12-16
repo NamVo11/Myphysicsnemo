@@ -32,3 +32,7 @@ class Parser(KeywordParser):
         if not inside:
             raise ValueError("BEGIN BULK not found")
         return [self.record(rows,spec,"comma",skip=1) for rows in entries]
+
+
+# Default main input discovery in the working directory's template folder.
+TEMPLATE_SUFFIX = ".fem"
