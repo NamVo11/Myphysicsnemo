@@ -11,8 +11,11 @@ def configure(args):
     root = Path(root_value).expanduser().resolve() if root_value else None
     if root is not None and not root.is_dir():
         raise FileNotFoundError(f"OpenRadioss root not found: {root}")
-    starter_value = args.starter_executable or args.executable or os.environ.get("RADIOSS_STARTER_EXECUTABLE")
-    engine_value = args.engine_executable or os.environ.get("RADIOSS_ENGINE_EXECUTABLE")
+    starter_value = args.starter_executable or args.executable
+    engine_value = args.engine_executable
+    if not args.radioss_root:
+        starter_value = starter_value or os.environ.get("RADIOSS_STARTER_EXECUTABLE")
+        engine_value = engine_value or os.environ.get("RADIOSS_ENGINE_EXECUTABLE")
     starter = executable_path(starter_value or (str(root/"exec/starter_linux64_gf") if root else "starter_linux64_gf"))
     engine = executable_path(engine_value or (str(root/"exec/engine_linux64_gf") if root else str(starter.parent/"engine_linux64_gf")))
     root = root or starter.parent.parent
