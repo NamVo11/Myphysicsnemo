@@ -6,37 +6,69 @@ No solver is launched by this script.
 
 ## Inputs
 
-- A verified FE template (`.k`, `.fem`, or Radioss Starter `_0000.rad`).
-- `<solver>/doe.json`: ordered design variables (name, keyword, selector,
-  fields, values). Full factorial sampling; all fields in one variable receive
-  the same sampled value.
-- `<solver>/keyword_schema.json`: registered card layouts and selector rules.
-- Optional companion input files (use repeated `--companion` arguments for
-  flat files; a matching Radioss Engine deck is copied automatically if present).
+Use a working directory A for each model:
 
-Run from this directory:
-
-```bash
-python generate_dataset.py --solver lsdyna --template /path/to/chassis_frame.k --dry-run
-python generate_dataset.py --solver lsdyna --template /path/to/chassis_frame.k --only Run001
-python generate_dataset.py --solver lsdyna --template /path/to/chassis_frame.k
-python generate_dataset.py --solver optistruct --template /path/to/chassis_frame.fem --dry-run
-python generate_dataset.py --solver radioss --template /path/to/chassis_frame_0000.rad --dry-run
+```text
+A/
+  template/
+    <solver input file>
+    doe.json
+  dataset/          # generated output
 ```
 
-Inspect the original rows and field values printed by dry-run before generating
-models, especially row-index selectors. The OptiStruct example DoE uses the
-uploaded sample deck order (positive FORCE first, negative second), not the
-older template in optistruct_dataset_gen/chassis_frame/templates.
+Only `--solver` and `--workdir` are required. Run from this directory:
 
-`--doe`, `--schema`, and `--dataset` override default paths. Use a separate
-dataset directory for each independent template/DoE. Use `--encoding` if the
-template is not UTF-8.
+```bash
+python generate_dataset.py --solver lsdyna --workdir test_lsdyna
+python generate_dataset.py --solver optistruct --workdir test_optistruct
+python generate_dataset.py --solver radioss --workdir test_radioss
+python generate_dataset.py --solver lsdyna --workdir test_lsdyna --dry-run
+python generate_dataset.py --solver lsdyna --workdir test_lsdyna --only Run001
+```
+
+| Argument | Default |
+| --- | --- |
+| `--template` | Unique file in A/template matching .k, .fem or _0000.rad for the selected solver |
+| `--doe` | A/template/doe.json |
+| `--schema` | dataset_gen/<solver>/keyword_schema.json |
+| `--dataset` | A/dataset |
+| `--encoding` | utf-8 |
+| `--only` | All cases |
+| `--companion` | No manually specified companions; matching Radioss Engine is still detected |
+| `--dry-run`, `--overwrite` | false |
+
+Omit optional arguments, pass an empty string, or pass `false` to use their
+defaults. Boolean options also accept an explicit `true` or the bare flag
+(e.g. `--dry-run`). A nonempty relative path override is relative to A;
+absolute paths are used directly. A itself is relative to the current working
+directory unless absolute. Explicit missing input files are errors, not a
+reason to fall back. If zero or multiple matching templates are present,
+specify `--template` explicitly.
+
+```bash
+python generate_dataset.py --solver lsdyna --workdir test_lsdyna --template template/chassis_frame.k --dataset dataset_alt --dry-run true
+```
+
+DoE files contain ordered design variables (name, keyword, selector, fields,
+values). Full factorial sampling assigns the same sampled value to all fields
+within a variable. Schemas define registered card layouts and selector rules.
+Use repeated `--companion` arguments to copy additional flat files.
+
+The first task in `../11.json` is **Dataset: Generate FE Models**.
+It uses the existing workspace Python interpreter and starts in dataset_gen.
+Edit its solver and workdir values for another case; all other arguments can
+remain empty/false. To use it in VS Code, keep it in the active workspace
+tasks.json (the repository's 11.json is the task configuration source).
+
+Inspect original rows and field values with dry-run before generating models,
+especially row-index selectors. The OptiStruct example DoE must match the
+chosen template's FORCE order. Use a separate dataset directory for each
+independent template/DoE.
 
 ## Output
 
 ```text
-<solver>/dataset/
+A/dataset/
   Run001/
     <original template filename>
     parameters.json
