@@ -41,6 +41,7 @@
                 "--input-file", "",
                 "--cpus", "",
                 "--memory", "", // LS-DYNA only; default 7m
+                "--scratch-dir", "", // OptiStruct only; Windows default D:\\optistruct_temp
                 "--parallel-jobs", "",
                 "--only", "",
                 "--radioss-root", "",
