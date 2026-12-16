@@ -86,6 +86,68 @@ class RunnerTests(unittest.TestCase):
         status = adapter.assess(self.run_dir,self.deck,{"solver.log","d3plot"},{"solver":0})
         self.assertTrue(status["success"])
 
+    def test_optistruct_windows_scratch_default_and_override(self):
+        adapter = importlib.import_module("optistruct.simulation_runner")
+        def args(*extra):
+            return parse_arguments(["--solver","optistruct","--dataset",str(self.dataset),*extra])
+        def convert(path, option):
+            path = str(path)
+            if option == "-u":
+                if path == "D:\\":
+                    return str(self.dataset)
+                if path == r"D:\optistruct_temp":
+                    return str(self.dataset/"optistruct_temp")
+                if path == r"D:\custom":
+                    return str(self.dataset/"custom")
+            if option == "-w":
+                return "D:\\" + str(Path(path).relative_to(self.dataset)).replace("/", "\\")
+            raise AssertionError((path, option))
+        exe = Path("/mnt/c/Altair/optistruct.bat")
+        from simulation_core import Stage
+        def stage(name, executable, arguments, run_dir):
+            return Stage(name,(str(executable),*arguments),run_dir)
+        deck = self.run_dir/"model.fem"
+        deck.touch()
+        with patch.object(adapter,"executable_path",return_value=exe), \
+             patch.object(adapter,"wslpath",side_effect=convert), \
+             patch.object(adapter,"build_stage",side_effect=stage):
+            config = adapter.configure(args())
+            self.assertEqual(config[2],self.dataset/"optistruct_temp")
+            _,first,_ = adapter.plan(self.run_dir,deck,args(),config)
+            _,second,_ = adapter.plan(self.run_dir,deck,args(),config)
+            scratch = first[0].scratch_dir
+            self.assertEqual(scratch.parent,config[2])
+            self.assertNotEqual(scratch,second[0].scratch_dir)
+            self.assertFalse(scratch.exists())
+            self.assertEqual(first[0].command[-2:],("-tmpdir",convert(scratch,"-w")))
+            self.assertEqual(adapter.configure(args("--scratch-dir",r"D:\custom"))[2],
+                             self.dataset/"custom")
+
+    def test_scratch_creation_and_success_cleanup(self):
+        from simulation_core import Stage, run_stage
+        scratch = self.dataset/"scratch"/"Run001_unique"
+        stage = Stage("solver",("/tmp/mock_solver",),self.run_dir,scratch)
+        with patch("simulation_core.subprocess.run") as proc:
+            proc.return_value.returncode = 0
+            self.assertEqual(run_stage(stage,self.run_dir,{},False),0)
+        self.assertTrue(scratch.is_dir())
+        adapter = importlib.import_module("optistruct.simulation_runner")
+        deck = self.run_dir/"model.fem"
+        deck.touch()
+        args = parse_arguments(["--solver","optistruct","--dataset",str(self.dataset)])
+        case = (self.run_dir,deck,[deck],[stage],{},input_hashes([deck]),False)
+        def fake_stage(stage,run_dir,env,stream):
+            (run_dir/"model.out").write_text("ANALYSIS COMPLETED.\n")
+            (run_dir/"model.h3d").write_bytes(b"results")
+            return 0
+        with patch("run_simulations.run_stage",side_effect=fake_stage):
+            self.assertTrue(run_case(case,args,adapter))
+        self.assertFalse(scratch.exists())
+        scratch.mkdir()
+        with patch("run_simulations.run_stage",return_value=1):
+            self.assertFalse(run_case(case,args,adapter))
+        self.assertTrue(scratch.exists())
+
     def test_radioss_matching_engine_required(self):
         adapter = importlib.import_module("radioss.simulation_runner")
         starter = self.run_dir/"other_0000.rad"
