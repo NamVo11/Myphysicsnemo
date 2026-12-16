@@ -34,7 +34,7 @@ python generate_dataset.py --solver lsdyna --workdir test_lsdyna --only Run001
 | `--dataset` | A/dataset |
 | `--encoding` | utf-8 |
 | `--only` | All cases |
-| `--companion` | No manually specified companions; matching Radioss Engine is still detected |
+| `--companion` | No manually specified companions; matching Radioss Engine is automatically detected and required |
 | `--dry-run`, `--overwrite` | false |
 
 Omit optional arguments, pass an empty string, or pass `false` to use their
@@ -100,7 +100,11 @@ detected; no full solver-level semantic or reference validation is performed.
 - LS-DYNA: registered classic card layouts, fixed width or comma fields.
 - OptiStruct: free-field Bulk Data, registered continuation layouts only.
 - Radioss: registered Starter keywords, header IDs, positional blank cards;
-  Engine is copied unchanged if present (a warning is issued otherwise).
+  a matching nonempty `_0001.rad` Engine is required and copied unchanged into
+  every selected Run. Place it next to `_0000.rad`, or supply its path with
+  `--companion`. Missing Engine files cause an error before any Run is written.
+  Existing Runs with only a missing Engine are repaired without `--overwrite`
+  if their other generated files match; active simulation locks prevent repair.
 - Includes/submodels, parameter substitution, alternative/conditional card
   layouts, automatic ID/reference updates, and changing the number of records
   are not supported. Additional companion files are copied by basename, not
