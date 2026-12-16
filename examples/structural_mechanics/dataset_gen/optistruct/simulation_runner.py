@@ -39,7 +39,8 @@ def plan(run_dir, input_file, args, config):
         scratch_arg = wslpath(scratch_dir, "-w") if windows else str(scratch_dir)
         arguments += ("-tmpdir", scratch_arg)
     stage = build_stage("solver", exe, arguments, run_dir)
-    stage = replace(stage, scratch_dir=scratch_dir)
+    stage = replace(stage, scratch_dir=scratch_dir,
+                    report_path=run_dir / input_file.with_suffix(".out").name)
     return [input_file], [stage], env
 
 
