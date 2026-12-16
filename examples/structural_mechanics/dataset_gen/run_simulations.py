@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import re
 import shlex
+import shutil
 import time
 
 from generate_dataset import optional_value, boolean_value, write_atomic, json_bytes
@@ -36,7 +37,7 @@ def parse_arguments(argv=None):
     p.add_argument("--solver", required=True, choices=solvers)
     p.add_argument("--dataset", required=True, help="Directory containing Run folders")
     for name in ("executable", "input-file", "cpus", "parallel-jobs", "only",
-                 "radioss-root", "starter-executable", "engine-executable", "memory"):
+                 "radioss-root", "starter-executable", "engine-executable", "memory", "scratch-dir"):
         p.add_argument("--"+name, nargs="?", const="")
     for name in ("dry-run", "rerun"):
         p.add_argument("--"+name, nargs="?", const=True, default=False, type=boolean_value)
@@ -49,10 +50,12 @@ def parse_arguments(argv=None):
     if not args.dataset.is_dir():
         p.error(f"Dataset directory not found: {args.dataset}")
     for name in ("executable", "input_file", "only", "radioss_root",
-                 "starter_executable", "engine_executable", "memory"):
+                 "starter_executable", "engine_executable", "memory", "scratch_dir"):
         setattr(args, name, optional_value(getattr(args, name)))
     args.cpus = positive_int(args.cpus, 8, "--cpus")
     args.parallel_jobs = positive_int(args.parallel_jobs, 1, "--parallel-jobs")
+    if args.scratch_dir is not None and args.solver != "optistruct":
+        p.error("--scratch-dir is only supported for OptiStruct")
     if args.memory is not None:
         if args.solver != "lsdyna":
             p.error("--memory is only supported for LS-DYNA")
@@ -156,6 +159,13 @@ def run_case(case, args, adapter):
         if input_hashes(inputs) != hashes:
             status["success"] = False
             status["error"] = "Solver changed an input file"
+        if status["success"]:
+            for stage in stages:
+                if stage.scratch_dir is not None:
+                    try:
+                        shutil.rmtree(stage.scratch_dir)
+                    except OSError as exc:
+                        print(f"WARNING {run_dir.name}: scratch cleanup failed: {exc}", flush=True)
     except Exception as exc:
         status["success"] = False
         status["error"] = str(exc)
