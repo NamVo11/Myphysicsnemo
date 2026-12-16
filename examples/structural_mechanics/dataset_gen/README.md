@@ -138,6 +138,7 @@ provide executable overrides explicitly.
 | `--input-file` | Unique solver input in each Run directory; for Radioss, matching _0001.rad also required |
 | `--cpus` | 8 threads per job |
 | `--memory` | LS-DYNA only; 7m (override for larger models) |
+| `--scratch-dir` | OptiStruct only; Windows solver default `D:\\optistruct_temp`; native solver default unchanged |
 | `--parallel-jobs` | 1 |
 | `--only` | All Runs |
 | `--dry-run`, `--rerun` | false |
@@ -157,7 +158,13 @@ to map the Run directory; this avoids WSL-to-CMD quoting problems.
 The encoded PowerShell command may appear in dry-run/status; it contains the
 batch invocation, not additional solver steps. WSL interoperability, Windows
 permissions, license availability and solver support for the mapped location
-are required. If the batch launcher still cannot use the WSL filesystem,
+are required. Windows OptiStruct uses `-tmpdir` with a unique scratch directory
+under `D:\\optistruct_temp` by default; override with `--scratch-dir` (a local
+Windows drive path or its WSL mount). The drive must be accessible from WSL.
+Scratch directories are created only when a case launches, deleted after
+verified success, and retained on failure. Input/output remain in the Run
+directory. Native OptiStruct uses its own scratch default unless overridden.
+If the batch launcher still cannot use the WSL filesystem,
 test with the dataset on a Windows-mounted drive (e.g. /mnt/c or /mnt/d).
 OpenCourant Starter gets -nt; Engine inherits OMP_NUM_THREADS and is invoked
 with -i only, matching the tested commands.
