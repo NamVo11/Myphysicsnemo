@@ -98,7 +98,7 @@ def base_environment(cpus):
     return env
 
 
-def run_stage(stage, run_dir, env, stream=False):
+def run_stage(stage, run_dir, env, stream=True):
     log_path = run_dir / f"{stage.name}.log"
     with log_path.open("w", encoding="utf-8") as log:
         if not stream:
