@@ -12,7 +12,7 @@ def configure(args):
 def plan(run_dir, input_file, args, config):
     exe, env = config
     stage = build_stage("solver", exe,
-                        (f"i={input_file.name}", f"ncpu={args.cpus}", "o=d3hsp"), run_dir)
+                        (f"i={input_file.name}", f"ncpu={args.cpus}", "o=d3hsp", f"memory={args.memory or '7m'}"), run_dir)
     return [input_file], [stage], env
 
 
