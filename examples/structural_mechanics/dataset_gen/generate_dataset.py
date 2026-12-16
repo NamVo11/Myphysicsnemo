@@ -128,30 +128,105 @@ def write_metadata(dataset, rows, features):
     write_atomic(dataset/"global_features.json",json_bytes(features))
 
 
-def main():
+def optional_value(value):
+    """Empty or false CLI placeholders mean 'use the default'."""
+    if value is None or value is False or value.strip().lower() in ("", "false"):
+        return None
+    return value
+
+
+def boolean_value(value):
+    if value.strip().lower() in ("true", "1", "yes", "on"):
+        return True
+    if value.strip().lower() in ("", "false", "0", "no", "off"):
+        return False
+    raise argparse.ArgumentTypeError(f"Expected true or false, got {value!r}")
+
+
+def resolve_arguments(args, adapter):
+    """Resolve all paths once; relative overrides are relative to workdir."""
+    workdir = Path(args.workdir).expanduser().resolve()
+    if not workdir.is_dir():
+        raise ValueError(f"Working directory does not exist: {workdir}")
+    args.workdir = workdir
+    template_dir = workdir / "template"
+
+    def path_value(value, default=None):
+        value = optional_value(value)
+        if value is None:
+            return default
+        path = Path(value).expanduser()
+        return (workdir / path).resolve()
+
+    args.template = path_value(args.template)
+    if args.template is None:
+        suffix = adapter.TEMPLATE_SUFFIX
+        candidates = sorted(
+            p for p in template_dir.iterdir()
+            if p.is_file() and p.name.lower().endswith(suffix.lower())
+        ) if template_dir.is_dir() else []
+        if len(candidates) != 1:
+            names = ", ".join(p.name for p in candidates) or "none"
+            raise ValueError(
+                f"Expected one *{suffix} template in {template_dir}; "
+                f"found {len(candidates)} ({names}). Specify --template explicitly."
+            )
+        args.template = candidates[0]
+    args.doe = path_value(args.doe, template_dir / "doe.json")
+    args.schema = path_value(args.schema, ROOT / args.solver / "keyword_schema.json")
+    args.dataset = path_value(args.dataset, workdir / "dataset")
+    args.companion = [path_value(v) for v in args.companion if optional_value(v) is not None]
+    args.encoding = optional_value(args.encoding) or "utf-8"
+    args.only = optional_value(args.only)
+    for name, path in [("template", args.template), ("doe", args.doe),
+                       ("schema", args.schema)] + [("companion", p) for p in args.companion]:
+        if not path.is_file():
+            raise ValueError(f"{name} file does not exist: {path}")
+    if args.dataset.exists() and not args.dataset.is_dir():
+        raise ValueError(f"Dataset path is not a directory: {args.dataset}")
+    if args.dataset == workdir or args.dataset == template_dir or args.dataset in args.template.parents:
+        raise ValueError(f"Dataset directory must not contain the input template: {args.dataset}")
+    return args
+
+
+def parse_arguments(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     solvers = sorted(d.name for d in ROOT.iterdir() if d.is_dir()
                      and (d/"keyword_parser.py").is_file()
                      and (d/"keyword_schema.json").is_file())
-    p.add_argument("--solver",required=True,choices=solvers)
-    p.add_argument("--template",required=True,type=Path)
-    p.add_argument("--dataset",type=Path)
-    p.add_argument("--doe",type=Path)
-    p.add_argument("--schema",type=Path)
-    p.add_argument("--companion",type=Path,action="append",default=[],
+    p.add_argument("--solver", required=True, choices=solvers)
+    p.add_argument("--workdir", required=True,
+                   help="Working directory A; relative to the current directory")
+    p.add_argument("--template", nargs="?", const="", help="Default: unique solver input in A/template")
+    p.add_argument("--dataset", nargs="?", const="", help="Default: A/dataset")
+    p.add_argument("--doe", nargs="?", const="", help="Default: A/template/doe.json")
+    p.add_argument("--schema", nargs="?", const="", help="Default: solver keyword_schema.json")
+    p.add_argument("--companion", nargs="?", const="", action="append", default=[],
                    help="Additional input file copied unchanged into every run (repeatable)")
-    p.add_argument("--encoding",default="utf-8")
-    p.add_argument("--only",help="Generate one run without replacing dataset-level metadata")
-    p.add_argument("--dry-run",action="store_true")
-    p.add_argument("--overwrite",action="store_true")
-    args = p.parse_args()
+    p.add_argument("--encoding", nargs="?", const="", default="utf-8")
+    p.add_argument("--only", nargs="?", const="",
+                   help="Generate one run without replacing dataset-level metadata")
+    p.add_argument("--dry-run", nargs="?", const=True, default=False, type=boolean_value)
+    p.add_argument("--overwrite", nargs="?", const=True, default=False, type=boolean_value)
+    args = p.parse_args(argv)
+    if optional_value(args.workdir) is None:
+        p.error("--workdir must be a nonempty directory path")
+    return args
 
-    config_dir = ROOT/args.solver
-    dataset = args.dataset or config_dir/"dataset"
-    variables,schema = load_configuration(args.doe or config_dir/"doe.json",
-                                           args.schema or config_dir/"keyword_schema.json",
-                                           args.solver)
+
+def main():
+    args = parse_arguments()
     adapter = importlib.import_module(f"{args.solver}.keyword_parser")
+    args = resolve_arguments(args, adapter)
+    dataset = args.dataset
+    print(f"Solver: {args.solver}")
+    print(f"Working directory: {args.workdir}")
+    print(f"Template: {args.template}")
+    print(f"DoE: {args.doe}")
+    print(f"Schema: {args.schema}")
+    print(f"Dataset: {dataset}")
+    print(f"Only: {args.only or 'all'}; dry-run: {args.dry_run}; overwrite: {args.overwrite}")
+    variables,schema = load_configuration(args.doe, args.schema, args.solver)
     source = args.template.read_bytes().decode(args.encoding)
     parser = adapter.Parser(source,schema)
     targets = validate_design_variables(parser,variables)
