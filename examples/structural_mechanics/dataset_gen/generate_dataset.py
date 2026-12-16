@@ -118,6 +118,30 @@ def check_existing(dest, expected, overwrite):
     return False
 
 
+def fill_missing_companions(dest, expected, required):
+    """Repair existing runs only when the other generated files match exactly."""
+    if not required or dest.is_symlink() or not dest.is_dir():
+        return False
+    missing = {name for name in expected if not (dest/name).exists()
+               and not (dest/name).is_symlink()}
+    if not missing or not missing <= set(required):
+        return False
+    if (dest/".simulation_running").exists():
+        raise FileExistsError(f"{dest}: simulation lock exists; refuse to add companions")
+    for name, data in expected.items():
+        path = dest/name
+        if path.is_symlink():
+            raise ValueError(f"Refuse symlink in generated files: {dest}")
+        if name not in missing and (not path.is_file() or path.read_bytes() != data):
+            return False
+    # Exclusive creation prevents accidentally replacing an Engine file.
+    for name in sorted(missing):
+        with (dest/name).open("xb") as f:
+            f.write(expected[name])
+        print(f"  COPY missing companion: {dest/name}")
+    return True
+
+
 def write_metadata(dataset, rows, features):
     import io
     stream = io.StringIO(newline="")
@@ -240,6 +264,12 @@ def main():
         if path.name in copied and copied[path.name]!=path.read_bytes():
             raise ValueError(f"Conflicting companion filename: {path.name}")
         copied[path.name] = path.read_bytes()
+    required = adapter.required_companions(args.template) if hasattr(adapter,"required_companions") else []
+    for name in required:
+        if name not in copied or not copied[name]:
+            raise FileNotFoundError(f"Required nonempty companion missing: {name}; place it beside the template or specify --companion")
+    if copied:
+        print(f"Companion files: {list(copied)}")
     if args.template.name=="parameters.json":
         raise ValueError("Reserved template filename")
 
@@ -266,7 +296,9 @@ def main():
         content = generate_model(parser,targets,sample).encode(args.encoding)
         expected = {args.template.name:content,"parameters.json":json_bytes(row),**copied}
         dest = dataset/run
-        if check_existing(dest,expected,args.overwrite):
+        if fill_missing_companions(dest,expected,required):
+            print("KEEP existing (companion added)",run)
+        elif check_existing(dest,expected,args.overwrite):
             print("KEEP existing",run)
         else:
             dest.mkdir(parents=True,exist_ok=True)
