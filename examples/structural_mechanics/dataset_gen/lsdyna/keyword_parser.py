@@ -22,3 +22,7 @@ class Parser(KeywordParser):
             else:
                 out.append(self.record(rows,spec,mode))
         return out
+
+
+# Default main input discovery in the working directory's template folder.
+TEMPLATE_SUFFIX = ".k"
