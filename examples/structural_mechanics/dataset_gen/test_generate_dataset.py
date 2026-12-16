@@ -3,6 +3,7 @@ import importlib
 import json
 from pathlib import Path
 import tempfile
+from unittest.mock import patch
 import unittest
 
 from generate_dataset import generate_cases, generate_model, validate_design_variables, check_existing, parse_arguments, resolve_arguments
@@ -62,6 +63,46 @@ class GeneratorTests(unittest.TestCase):
         v = {"name":"a","keyword":"PSHELL","selector":2,"fields":["T"],"values":[4,5]}
         with self.assertRaises(ValueError):
             validate_design_variables(p,[v,dict(v,name="b")])
+
+    def test_radioss_engine_required_and_copied_to_all_runs(self):
+        from generate_dataset import main
+        with tempfile.TemporaryDirectory() as folder:
+            workdir = Path(folder)
+            template = workdir/"template"
+            template.mkdir()
+            source = "/PROP/SHELL/2/9\nTitle\n# comment\n"+(" "*80)+"\n"+(" "*100)+"\n"
+            source += fixed(["","",4.5],[10,10,20])+"/END\n"
+            (template/"model_0000.rad").write_text(source)
+            (template/"doe.json").write_text(json.dumps({
+                "sampling_method":"full_factorial",
+                "design_variables":[{"name":"thickness","keyword":"/PROP/SHELL",
+                                     "selector":2,"fields":["Thick"],"values":[4,7]}]
+            }))
+            argv = ["generate_dataset.py","--solver","radioss","--workdir",str(workdir)]
+            with patch("sys.argv",argv), self.assertRaisesRegex(FileNotFoundError,"model_0001.rad"):
+                main()
+            self.assertFalse((workdir/"dataset").exists())
+            engine = b"/RUN/model/1\n/END\n"
+            (template/"model_0001.rad").write_bytes(engine)
+            with patch("sys.argv",argv+["--dry-run"]):
+                main()
+            self.assertFalse((workdir/"dataset").exists())
+            with patch("sys.argv",argv):
+                main()
+            runs = [workdir/"dataset"/name for name in ("Run001","Run002")]
+            for run in runs:
+                self.assertEqual((run/"model_0001.rad").read_bytes(),engine)
+            run = runs[0]
+            starter = (run/"model_0000.rad").read_bytes()
+            (run/"model_0001.rad").unlink()
+            with patch("sys.argv",argv):
+                main()
+            self.assertEqual((run/"model_0001.rad").read_bytes(),engine)
+            self.assertEqual((run/"model_0000.rad").read_bytes(),starter)
+            (run/"model_0001.rad").write_bytes(b"different engine")
+            with patch("sys.argv",argv), self.assertRaises(FileExistsError):
+                main()
+            self.assertEqual((run/"model_0001.rad").read_bytes(),b"different engine")
 
     def test_overwrite_guard(self):
         with tempfile.TemporaryDirectory() as folder:
