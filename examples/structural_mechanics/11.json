@@ -63,6 +63,48 @@
             },
             "problemMatcher": []
         },
+        // =========================="Dataset: Kill LS-DYNA"==========================
+        {
+            "label": "Dataset: Kill LS-DYNA",
+            "type": "process",
+            "command": "${workspaceFolder}/../.venv/bin/python",
+            "args": [
+                "kill_simulations.py",
+                "--solver", "lsdyna"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/examples/structural_mechanics/dataset_gen"
+            },
+            "problemMatcher": []
+        },
+        // =========================="Dataset: Kill OptiStruct"==========================
+        {
+            "label": "Dataset: Kill OptiStruct",
+            "type": "process",
+            "command": "${workspaceFolder}/../.venv/bin/python",
+            "args": [
+                "kill_simulations.py",
+                "--solver", "optistruct"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/examples/structural_mechanics/dataset_gen"
+            },
+            "problemMatcher": []
+        },
+        // =========================="Dataset: Kill OpenCourant"==========================
+        {
+            "label": "Dataset: Kill OpenCourant",
+            "type": "process",
+            "command": "${workspaceFolder}/../.venv/bin/python",
+            "args": [
+                "kill_simulations.py",
+                "--solver", "radioss"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/examples/structural_mechanics/dataset_gen"
+            },
+            "problemMatcher": []
+        },
         // ==========================="Crash: Check VTP Reader"==========================
         {
             "label": "Crash: Check VTP Reader",
