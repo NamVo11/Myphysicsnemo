@@ -125,7 +125,7 @@ function Get-Targets {
             $owner = Invoke-CimMethod -InputObject $p -MethodName GetOwnerSid
             if ($owner.ReturnValue -eq 0 -and $owner.Sid -eq $sid) { $p }
             elseif ($owner.ReturnValue -ne 0 -and (Get-Process -Id $p.ProcessId -ErrorAction SilentlyContinue)) {
-                [Console]::Error.WriteLine("Cannot verify owner of PID $($p.ProcessId); not terminated.")
+                throw "Cannot verify owner of PID $($p.ProcessId); not terminated."
             }
         } catch {
             if (Get-Process -Id $p.ProcessId -ErrorAction SilentlyContinue) { throw }
@@ -176,14 +176,19 @@ def main():
     print(f"Stopping {args.solver}: current user, all matching solver jobs; "
           "dataset files are preserved.", flush=True)
     # Freeze the Python runner before killing solvers so it cannot start another Run.
-    for pid in sorted(runners):
-        send(pid, table[pid], signal.SIGSTOP, args.dry_run)
+    original_runners = {pid: table[pid] for pid in runners}
+    frozen = {}
     errors = []
     try:
+        for pid, info in original_runners.items():
+            send(pid, info, signal.SIGSTOP, args.dry_run)
+            frozen[pid] = info
         if not args.dry_run:
             time.sleep(0.1)
         table = processes()
-        roots = runners | {pid for pid, info in table.items() if solver_matches(info, args.solver)}
+        roots = {pid for pid, info in frozen.items()
+                 if pid in table and table[pid][1] == info[1]}
+        roots.update(pid for pid, info in table.items() if solver_matches(info, args.solver))
         targets = descendants(table, roots)
         if args.solver in ("lsdyna", "optistruct"):
             try:
@@ -195,9 +200,8 @@ def main():
                 send(pid, table[pid], signal.SIGKILL, args.dry_run)
     finally:
         # Do not leave frozen runner processes behind even if Windows fails.
-        for pid in sorted(runners):
-            if pid in table:
-                send(pid, table[pid], signal.SIGKILL, args.dry_run)
+        for pid, info in frozen.items():
+            send(pid, info, signal.SIGKILL, args.dry_run)
     if not args.dry_run:
         time.sleep(0.5)
         remaining = [pid for pid, info in processes().items()
