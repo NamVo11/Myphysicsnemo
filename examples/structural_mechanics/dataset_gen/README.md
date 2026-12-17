@@ -200,3 +200,38 @@ No VTK, H3D, or d3plot conversion is performed here.
 Test a single case first using --only Run001 and --dry-run true, followed by
 an actual run with --dry-run false. Increase parallel jobs only if CPU, RAM
 and licenses permit.
+
+
+## Stop simulations
+
+Three VS Code tasks in the repository's `../11.json` configuration source:
+
+- Dataset: Kill LS-DYNA
+- Dataset: Kill OptiStruct
+- Dataset: Kill OpenCourant
+
+Copy these tasks to the active workspace tasks.json. Run only the task for
+the solver you intend to stop. The utility force-stops the matching dataset
+runner in this checkout (to prevent it starting subsequent cases), its Linux
+children, and matching local solver processes owned by the current user.
+For LS-DYNA and OptiStruct, Windows processes are also checked and terminated
+via PowerShell and taskkill. The OpenCourant task includes Starter/Engine
+binary variants, including OpenMPI/MUMPS, and MPI launchers explicitly naming
+those binaries. It does not kill unrelated Python or generic MPI processes.
+This is a solver-family-wide stop, not a per-Run stop: other matching jobs
+started manually by the same user may also be interrupted. Nonstandard binary
+names, remote MPI ranks and processes outside the current user's permissions
+are not guaranteed to be detected.
+
+Preview targets without terminating anything:
+
+```bash
+python kill_simulations.py --solver radioss --dry-run
+```
+
+Force termination can leave incomplete output files and a stale
+.simulation_running lock. No input, result or scratch file is deleted by the
+kill utility. After verifying that no solver remains active, remove only the
+stale lock in the interrupted Run before retrying. A status left in "running"
+by a forced kill is not a successful simulation. Inspect terminal errors if
+Windows process ownership or termination cannot be verified.
