@@ -1,4 +1,6 @@
 { 
+    // Modified: 2026-12-18
+    // Changes: Add the Stage 3 conversion task with direct solver, input and output arguments.
     "version": "2.0.0",
     "tasks": [
         // =========================="Dataset: Generate FE Models"==========================

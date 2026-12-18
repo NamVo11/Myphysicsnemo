@@ -1,4 +1,6 @@
-# SPDX-License-Identifier: Apache-2.0
+# Created: 2026-12-18
+# Purpose: Coordinate Stage 3 native FE result conversion through Curator Sources, Filter and Sink.
+
 """Stage 3: convert native FE result runs with PhysicsNeMo Curator."""
 
 from __future__ import annotations

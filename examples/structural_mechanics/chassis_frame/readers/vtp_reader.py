@@ -14,6 +14,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+# Modified: 2026-12-18
+# Changes: Prefer precomputed nodal fields, retain legacy fallback and handle common FE VTP topology.
+
 import hashlib
 import os
 import re

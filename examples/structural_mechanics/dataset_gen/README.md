@@ -1,3 +1,6 @@
+<!-- Modified: 2026-12-18
+Changes: Document Stage 3 conversion, task arguments, field conventions and solver limitations. -->
+
 # Common FEA dataset generation
 
 One entry point, three solver adapters. The DoE JSON format is shared; each
