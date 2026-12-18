@@ -277,10 +277,21 @@ with one subcase and global GRID coordinates. Rigid constraints are not shell
 cells. The shell stress tensor is stored in its elemental frame as
 stress_voigt_local_tNNN (not averaged across different local frames).
 The H5 sample provides only in-plane strain components, retained as
-strain_inplane_tNNN. Full 3D equivalent total strain is not identifiable from
+strain_inplane_local_tNNN. Full 3D equivalent total strain is not identifiable from
 those components alone. Explicit `--optistruct-strain-mode zero_out_of_plane`
 writes strain_vm_tNNN under the documented approximation; it is not the
 solver's exact 3D strain. Default mode does not invent unreported components.
 OpenCourant mechanical reading supports fixed topology and the Starter
 TYPE1/SHELL thickness schema; unsupported deck/result variants need further
 validation.
+
+
+The shell VTP readers in crash/ and chassis_frame/ prefer precomputed nodal
+fields, ignore the redundant position_t arrays when reconstructing trajectories,
+and compact points not incident to any polygon in the new FE VTP files. All
+original points and element fields remain in the VTP itself. Training expects
+the first state to be undeformed; new FE VTP files with a nonzero initial
+displacement are rejected by the shell reader instead of silently resetting it.
+For OptiStruct, the existing chassis strain_vm target requires the explicit
+approximation option or a dataset providing the full strain tensor. Update
+normalization statistics when switching datasets or physical conventions.

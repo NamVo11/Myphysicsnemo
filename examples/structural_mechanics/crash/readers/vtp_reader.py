@@ -23,7 +23,7 @@ import pyvista as pv
 import torch
 from utils.global_features import get_global_features_for_run, load_global_features
 
-VTP_CACHE_VERSION = 2
+VTP_CACHE_VERSION = 3
 
 
 def _vtp_cache_path(cache_dir: str, vtp_path: str) -> str:
@@ -183,6 +183,9 @@ def load_vtp_file(vtp_path):
             )
         # Force zero displacement at t0: pos_raw[0] = coords
         if idx == 0:
+            if "physicsnemo_schema" in poly.field_data and "vtk_cell_type" in poly.cell_data:
+                if not np.allclose(disp, 0, rtol=0, atol=1e-7):
+                    raise ValueError(f"First VTP state is not undeformed; shell training expects a reference state: {vtp_path}")
             pos_list.append(coords)
         else:
             pos_list.append(coords + disp)
@@ -193,7 +196,7 @@ def load_vtp_file(vtp_path):
     # Extract all other point data fields (not displacement fields)
     point_data_dict = {}
     for name in poly.point_data.keys():
-        if not name.startswith("displacement_"):
+        if not name.startswith(("displacement_", "position_t")):
             point_data_dict[name] = np.asarray(poly.point_data[name])
 
     # Legacy VTP files may contain only element results. Prefer the nodal
@@ -212,6 +215,20 @@ def load_vtp_file(vtp_path):
         for name in missing:
             point_name = name.removeprefix("cell_")
             point_data_dict.setdefault(point_name, np.asarray(converted.point_data[name]))
+
+    # The common FE VTP retains line/vertex elements and auxiliary nodes.
+    # This shell reader uses polygon connectivity only. Compact points not
+    # connected to any polygon for training, without changing the VTP file.
+    if "physicsnemo_schema" in poly.field_data and "vtk_cell_type" in poly.cell_data:
+        if not mesh_connectivity:
+            raise ValueError(f"No polygon cells for shell training: {vtp_path}")
+        used = np.unique(np.concatenate(mesh_connectivity)).astype(np.int64)
+        if len(used) != poly.n_points:
+            lookup = np.full(poly.n_points, -1, dtype=np.int64)
+            lookup[used] = np.arange(len(used))
+            pos_raw = pos_raw[:, used, :]
+            mesh_connectivity = [lookup[cell].tolist() for cell in mesh_connectivity]
+            point_data_dict = {name: arr[used] for name, arr in point_data_dict.items()}
 
     return pos_raw, mesh_connectivity, point_data_dict
 
