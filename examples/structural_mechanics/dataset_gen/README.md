@@ -235,3 +235,52 @@ kill utility. After verifying that no solver remains active, remove only the
 stale lock in the interrupted Run before retrying. A status left in "running"
 by a forced kill is not a successful simulation. Inspect terminal errors if
 Windows process ownership or termination cannot be verified.
+
+
+## Stage 3: Convert native results (MyCurator)
+
+Install/update the MyCurator checkout on branch `Mycurator` in the same
+Python environment as Crash2026, with its mesh extra (including h5py,
+lasso-python, PyVista) and required native extension. Use an editable install
+when developing. From `dataset_gen`:
+
+```bash
+python convert_results.py --solver lsdyna --dataset test_lsdyna/dataset --output test_lsdyna/data_vtp
+python convert_results.py --solver optistruct --dataset test_optistruct/dataset --output test_optistruct/data_vtp
+python convert_results.py --solver radioss --dataset test_radioss/dataset --output test_radioss/data_vtp --anim-to-vtk /path/to/anim_to_vtk_linux64_gf
+```
+
+VS Code task **Dataset: Convert Results** prompts for solver, input and output.
+The input is the directory containing Run001, Run002, etc.; the output must
+be outside the raw dataset. Copy the new task and inputs from `../11.json`.
+Use `--only Run001` for the first smoke test, `--workers N` for parallel
+Curator runs, `--format vtu` for non-surface geometry. OpenCourant converts
+native animations to per-state VTK in each run (or uses existing animation
+VTK when native files are absent), and then Curator reads them. No solver is
+launched. A recorded failed or stale status is rejected by default; legacy
+runs without status are warned about. Diagnostic `--allow-unverified` bypasses
+the status check but never an active solver lock. Source run IDs determine
+output names; global_features.json is copied when present.
+
+The common VTP fields keep the existing displacement_tNNN, stress_vm_tNNN,
+strain_vm_tNNN, effective_plastic_strain_tNNN and thickness conventions.
+Sources provide reference geometry and true displacement plus position_tNNN.
+Cell-to-point mapping preserves element fields and pre-existing nodal results.
+Missing results are omitted; partially available fields may contain NaN and
+must be validated before NN training. VTP is for surface meshes; general solid
+meshes require VTU. The FE shell connectivity representation uses explicit VTK
+types with repeated padding vertices; do not apply generic simplex geometry
+filters to it.
+
+OptiStruct HDF5 support targets the real CQUAD4/CTRIA3 + PSHELL + GRID schema
+with one subcase and global GRID coordinates. Rigid constraints are not shell
+cells. The shell stress tensor is stored in its elemental frame as
+stress_voigt_local_tNNN (not averaged across different local frames).
+The H5 sample provides only in-plane strain components, retained as
+strain_inplane_tNNN. Full 3D equivalent total strain is not identifiable from
+those components alone. Explicit `--optistruct-strain-mode zero_out_of_plane`
+writes strain_vm_tNNN under the documented approximation; it is not the
+solver's exact 3D strain. Default mode does not invent unreported components.
+OpenCourant mechanical reading supports fixed topology and the Starter
+TYPE1/SHELL thickness schema; unsupported deck/result variants need further
+validation.

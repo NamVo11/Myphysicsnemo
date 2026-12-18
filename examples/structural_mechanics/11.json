@@ -63,6 +63,31 @@
             },
             "problemMatcher": []
         },
+        // =========================="Dataset: Convert Results"==========================
+        {
+            "label": "Dataset: Convert Results",
+            "type": "process",
+            "command": "${workspaceFolder}/../.venv/bin/python",
+            "args": [
+                "convert_results.py",
+                "--solver",
+                "${input:datasetConvertSolver}",
+                "--dataset",
+                "${input:datasetConvertInput}",
+                "--output",
+                "${input:datasetConvertOutput}",
+                "--workers",
+                "1"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/examples/structural_mechanics/dataset_gen",
+                "env": {
+                    "PYTHONPATH": "${workspaceFolder}:${env:PYTHONPATH}",
+                    "RADIOSS_ANIM_TO_VTK": "/home/votrongnam/AI_course/opencourant/OpenCourant/exec/anim_to_vtk_linux64_gf"
+                }
+            },
+            "problemMatcher": []
+        },
         // =========================="Dataset: Kill LS-DYNA"==========================
         {
             "label": "Dataset: Kill LS-DYNA",
@@ -393,6 +418,29 @@
     ],
     // =========================="Inputs"==========================
     "inputs": [
+    {
+        "id": "datasetConvertSolver",
+        "type": "pickString",
+        "description": "FE solver",
+        "options": [
+            "lsdyna",
+            "optistruct",
+            "radioss"
+        ],
+        "default": "lsdyna"
+    },
+    {
+        "id": "datasetConvertInput",
+        "type": "promptString",
+        "description": "Input directory containing Run001, Run002, ... (absolute or relative to dataset_gen)",
+        "default": "test_lsdyna/dataset"
+    },
+    {
+        "id": "datasetConvertOutput",
+        "type": "promptString",
+        "description": "Output directory for converted VTP files (absolute or relative to dataset_gen)",
+        "default": "test_lsdyna/data_vtp"
+    },
     {
         "id": "crashRunDir",
         "type": "promptString",
