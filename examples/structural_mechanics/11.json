@@ -70,14 +70,10 @@
             "command": "${workspaceFolder}/../.venv/bin/python",
             "args": [
                 "convert_results.py",
-                "--solver",
-                "${input:datasetConvertSolver}",
-                "--dataset",
-                "${input:datasetConvertInput}",
-                "--output",
-                "${input:datasetConvertOutput}",
-                "--workers",
-                "1"
+                "--solver", "lsdyna", // lsdyna / optistruct / radioss
+                "--dataset", "test_lsdyna/dataset", // Relative to cwd, or an absolute path
+                "--output", "test_lsdyna/data_vtp", // Relative to cwd, or an absolute path
+                "--workers", "1"
             ],
             "options": {
                 "cwd": "${workspaceFolder}/examples/structural_mechanics/dataset_gen",
@@ -418,29 +414,6 @@
     ],
     // =========================="Inputs"==========================
     "inputs": [
-    {
-        "id": "datasetConvertSolver",
-        "type": "pickString",
-        "description": "FE solver",
-        "options": [
-            "lsdyna",
-            "optistruct",
-            "radioss"
-        ],
-        "default": "lsdyna"
-    },
-    {
-        "id": "datasetConvertInput",
-        "type": "promptString",
-        "description": "Input directory containing Run001, Run002, ... (absolute or relative to dataset_gen)",
-        "default": "test_lsdyna/dataset"
-    },
-    {
-        "id": "datasetConvertOutput",
-        "type": "promptString",
-        "description": "Output directory for converted VTP files (absolute or relative to dataset_gen)",
-        "default": "test_lsdyna/data_vtp"
-    },
     {
         "id": "crashRunDir",
         "type": "promptString",
