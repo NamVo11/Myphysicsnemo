@@ -250,9 +250,10 @@ python convert_results.py --solver optistruct --dataset test_optistruct/dataset 
 python convert_results.py --solver radioss --dataset test_radioss/dataset --output test_radioss/data_vtp --anim-to-vtk /path/to/anim_to_vtk_linux64_gf
 ```
 
-VS Code task **Dataset: Convert Results** prompts for solver, input and output.
+VS Code task **Dataset: Convert Results** uses direct solver, dataset and
+output arguments in `../11.json`. Edit these values in your active tasks.json.
 The input is the directory containing Run001, Run002, etc.; the output must
-be outside the raw dataset. Copy the new task and inputs from `../11.json`.
+be outside the raw dataset. Copy the new task from `../11.json`.
 Use `--only Run001` for the first smoke test, `--workers N` for parallel
 Curator runs, `--format vtu` for non-surface geometry. OpenCourant converts
 native animations to per-state VTK in each run (or uses existing animation
