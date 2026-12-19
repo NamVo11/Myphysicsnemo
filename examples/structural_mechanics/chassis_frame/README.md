@@ -1,5 +1,7 @@
 <!-- Modified: 2026-12-20
 Changes: Replace the inherited crash example overview with the chassis-specific model, DoE, preprocessing, training, inference and recorded evaluation. -->
+<!-- Modified: 2026-12-20
+Changes: Add the chassis boundary-condition figure. -->
 
 # Machine Learning Surrogate for Chassis Frame Structural Analysis
 
@@ -22,6 +24,11 @@ analysis is nonlinear implicit static, so the eleven stored states represent
 the initial configuration and ten load increments, not a transient crash event.
 The reference mesh, materials, boundary conditions and load curve are defined
 in the supplied [LS-DYNA model](dataset_gen/template/chassis_frame.k).
+
+<p align="center">
+  <img src="images/chassis_BC.svg" alt="Chassis frame model, boundary conditions and applied loads" width="85%" />
+</p>
+<p align="center"><em>Chassis frame geometry, boundary conditions and applied loads.</em></p>
 
 | Design variable | Range | Levels |
 | --- | --- | ---: |
