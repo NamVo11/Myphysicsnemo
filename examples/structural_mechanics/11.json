@@ -128,6 +128,28 @@
             },
             "problemMatcher": []
         },
+        // =========================="PostProcessing: Structural Mechanics"==========================
+        {
+            "label": "PostProcessing: Structural Mechanics",
+            "type": "process",
+            "command": "${workspaceFolder}/../.venv/bin/python",
+            "args": [
+                "PostProcessing/run.py",
+                "--output-dir",
+                "${workspaceFolder}/examples/structural_mechanics/chassis_frame/run/output_displacement_mean_std",
+                "--tensorboard-dir",
+                "${workspaceFolder}/examples/structural_mechanics/chassis_frame/run/tensorboard_displacement_v2",
+                "--relative-l2",
+                "disp", "stress", "strain" // Additional options: disp_x, disp_y, disp_z, disp_mag
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/examples/structural_mechanics",
+                "env": {
+                    "PYTHONPATH": "${workspaceFolder}:${env:PYTHONPATH}"
+                }
+            },
+            "problemMatcher": []
+        },
         // ==========================="Crash: Check VTP Reader"==========================
         {
             "label": "Crash: Check VTP Reader",
