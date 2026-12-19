@@ -257,11 +257,11 @@ committed evaluation does not include a timed FE/NN benchmark.
 
 ### Training loss
 
-![Training loss over 1000 epochs](PostProcessing/training/training_loss.png)
+<img src="PostProcessing/training/training_loss.png" alt="Training loss over 1000 epochs" width="50%">
 
 ### Error over load increments
 
-![Mean relative L2 error over evaluated samples](PostProcessing/relative_l2/mean_over_sample.png)
+<img src="PostProcessing/relative_l2/mean_over_sample.png" alt="Mean relative L2 error over evaluated samples" width="50%">
 
 Additional plots: [per-run mean error](PostProcessing/relative_l2/mean_over_step.png)
 and [individual run plots](PostProcessing/relative_l2/).
