@@ -1,0 +1,6 @@
+$# LS-PrePost command file created by LS-PrePost(R) 2024/R2(V4.11.14DP)-25Feb2025 -64bit-Window
+$# Created on Dec-15-2026 (23:07:09)
+open keyword "\\wsl.localhost\Ubuntu-AI\home\votrongnam\AI_course\physicsnemo\Crash2026\examples\structural_mechanics\LS_dataset_gen\chassis_frame\templates\chassis_frame.k"
+Message 1
+Message 0
+center -702.751000 366.803100 252.075200
