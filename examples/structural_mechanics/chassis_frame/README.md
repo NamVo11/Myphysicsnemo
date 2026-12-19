@@ -26,7 +26,7 @@ The reference mesh, materials, boundary conditions and load curve are defined
 in the supplied [LS-DYNA model](dataset_gen/template/chassis_frame.k).
 
 <p align="center">
-  <img src="images/chassis_BC.svg" alt="Chassis frame model, boundary conditions and applied loads" width="85%" />
+  <img src="images/chassis_BC.svg" alt="Chassis frame model, boundary conditions and applied loads" width="40%" />
 </p>
 <p align="center"><em>Chassis frame geometry, boundary conditions and applied loads.</em></p>
 
