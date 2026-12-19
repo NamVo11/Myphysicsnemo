@@ -12,3 +12,10 @@
 /.hydra/
 /wandb/
 /.vscode/
+
+# Modified: 2026-12-20
+# Changes: Ignore generated Stage 1–3 data and displacement-normalized training artifacts.
+/dataset_gen/dataset/
+/stats_displacement*/
+/checkpoints_displacement*/
+/tensorboard_displacement*/
