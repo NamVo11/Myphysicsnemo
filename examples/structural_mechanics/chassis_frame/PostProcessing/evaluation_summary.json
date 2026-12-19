@@ -1,0 +1,51 @@
+{
+  "inference_output_dir": "/home/votrongnam/AI_course/physicsnemo/Crash2026/examples/structural_mechanics/chassis_frame/run/output_displacement_mean_std",
+  "training": {
+    "tensorboard_dir": "/home/votrongnam/AI_course/physicsnemo/Crash2026/examples/structural_mechanics/chassis_frame/run/tensorboard_displacement_v2",
+    "files": [
+      "PostProcessing/training/training_loss.csv",
+      "PostProcessing/training/training_loss.png"
+    ]
+  },
+  "relative_l2": {
+    "fields": [
+      "disp",
+      "stress",
+      "strain"
+    ],
+    "runs": 9,
+    "paired_frames": 90,
+    "mean_over_sample_over_step": [
+      {
+        "field": "disp",
+        "mean_percent": 0.6815449824583639,
+        "max_step_percent": 1.4826219691006997,
+        "worst_run": "Run123",
+        "worst_run_mean_percent": 0.9561878205703003,
+        "total_runs": 9,
+        "valid_frames": 90,
+        "undefined_frames": 0
+      },
+      {
+        "field": "stress",
+        "mean_percent": 1.4549738252881985,
+        "max_step_percent": 3.5522605812017956,
+        "worst_run": "Run123",
+        "worst_run_mean_percent": 1.9512874064102514,
+        "total_runs": 9,
+        "valid_frames": 90,
+        "undefined_frames": 0
+      },
+      {
+        "field": "strain",
+        "mean_percent": 1.5734946257000846,
+        "max_step_percent": 2.7742797623700692,
+        "worst_run": "Run123",
+        "worst_run_mean_percent": 2.1545088893299797,
+        "total_runs": 9,
+        "valid_frames": 90,
+        "undefined_frames": 0
+      }
+    ]
+  }
+}
