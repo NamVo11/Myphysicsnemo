@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from PostProcessing.plotting.plot_error import (
-    plot_run_errors, plot_mean_of_all_sample
+    plot_run_errors, plot_mean_over_sample
 )
 
 
@@ -31,8 +31,8 @@ class AllSamplePlotTests(unittest.TestCase):
             self.assertTrue(all(file.parent == root and file.is_file() for file in files))
             self.assertFalse((root / "plots").exists())
 
-            output = root / "mean_of_all_sample.png"
-            plot_mean_of_all_sample(records, ["disp", "stress", "strain"], output)
+            output = root / "mean_over_sample.png"
+            plot_mean_over_sample(records, ["disp", "stress", "strain"], output)
             self.assertTrue(output.is_file())
 
 

@@ -59,7 +59,7 @@ def plot_run_errors(
     return paths
 
 
-def plot_mean_of_all_sample(records: list[dict], fields: list[str], path: Path) -> None:
+def plot_mean_over_sample(records: list[dict], fields: list[str], path: Path) -> None:
     """Mean error across all available samples at each load step, per field."""
     plt = _matplotlib()
     fig, ax = plt.subplots(figsize=(8.2, 4.8))

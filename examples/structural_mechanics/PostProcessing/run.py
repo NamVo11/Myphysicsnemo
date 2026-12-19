@@ -26,7 +26,7 @@ from PostProcessing.readers.vtp_reader import (
     SUPPORTED_FIELDS, find_frame_pairs, load_frame_fields
 )
 from PostProcessing.plotting.plot_error import (
-    plot_mean_of_all_sample, plot_run_errors
+    plot_mean_over_sample, plot_run_errors
 )
 from PostProcessing.plotting.plot_training_loss import (
     export_training_loss, find_training_log
@@ -94,7 +94,7 @@ def evaluate_relative_l2(
             "valid_steps": len(valid), "undefined_steps": len(values) - len(valid)
         })
     _write_csv(
-        result_dir / "summary_per_run.csv", run_rows,
+        result_dir / "mean_over_step.csv", run_rows,
         ["field", "run", "mean_percent", "max_step_percent", "valid_steps", "undefined_steps"]
     )
 
@@ -106,7 +106,7 @@ def evaluate_relative_l2(
             "valid_runs": len(valid), "undefined_runs": len(values) - len(valid)
         })
     _write_csv(
-        result_dir / "mean_of_all_sample.csv", step_rows,
+        result_dir / "mean_over_sample.csv", step_rows,
         ["field", "step", "mean_percent", "valid_runs", "undefined_runs"]
     )
 
@@ -129,7 +129,7 @@ def evaluate_relative_l2(
             "undefined_frames": len(values) - len(valid),
         })
     _write_csv(
-        result_dir / "summary.csv", summaries,
+        result_dir / "mean_over_sample_over_step.csv", summaries,
         ["field", "mean_percent", "max_step_percent", "worst_run",
          "worst_run_mean_percent", "total_runs", "valid_frames", "undefined_frames"]
     )
@@ -137,14 +137,12 @@ def evaluate_relative_l2(
     if generate_plots:
         # Plot every evaluated sample at the same level as the CSV files.
         run_plots = plot_run_errors(records, fields, result_dir)
-        plot_mean_of_all_sample(
-            records, fields, result_dir / "mean_of_all_sample.png"
+        plot_mean_over_sample(
+            records, fields, result_dir / "mean_over_sample.png"
         )
 
         # Clean obsolete outputs from the previous three-sample layout.
         # Only remove matching auto-generated PNGs; preserve unexpected files.
-        for old_name in ("mean_by_step.csv", "mean_by_step.png"):
-            (result_dir / old_name).unlink(missing_ok=True)
         legacy_dir = result_dir / "plots"
         if legacy_dir.is_dir():
             generated_names = {path.name for path in run_plots}
@@ -156,6 +154,14 @@ def evaluate_relative_l2(
             except OSError:
                 print(f"NOTE: {legacy_dir} contains other files; left unchanged.")
 
+    # Remove old auto-generated output names only after the new outputs exist.
+    obsolete = ["summary_per_run.csv", "mean_of_all_sample.csv",
+                "summary.csv", "mean_by_step.csv"]
+    if generate_plots:
+        obsolete += ["mean_of_all_sample.png", "mean_by_step.png"]
+    for name in obsolete:
+        (result_dir / name).unlink(missing_ok=True)
+
     print(f"Relative L2: {len(pairs)} paired VTP frames, "
           f"{len({p.run for p in pairs})} runs, fields={fields}")
     print(f"Saved evaluation to {result_dir}")
@@ -163,7 +169,7 @@ def evaluate_relative_l2(
         "fields": fields,
         "runs": len({p.run for p in pairs}),
         "paired_frames": len(pairs),
-        "summary": [
+        "mean_over_sample_over_step": [
             {key: (_json_number(value) if isinstance(value, (float, np.floating))
                    else value) for key, value in row.items()}
             for row in summaries

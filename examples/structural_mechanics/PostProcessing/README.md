@@ -37,11 +37,11 @@ Results are written directly under:
     <inference-output>/PostProcessing/
       training/training_loss.csv, training_loss.png
       relative_l2/errors_per_run.csv
-      relative_l2/summary_per_run.csv
-      relative_l2/mean_of_all_sample.csv
-      relative_l2/summary.csv
+      relative_l2/mean_over_step.csv
+      relative_l2/mean_over_sample.csv
+      relative_l2/mean_over_sample_over_step.csv
       relative_l2/RunXXX.png (one per sample)
-      relative_l2/mean_of_all_sample.png
+      relative_l2/mean_over_sample.png
       evaluation_summary.json
 
 
@@ -50,22 +50,24 @@ Results are written directly under:
 - `errors_per_run.csv`: `run` (sample ID), `step` (load-step index),
   `field` (requested response), `relative_l2_percent` (percentage for
   that run/step/field), `status` (`ok` or `undefined_reference_norm`).
-- `summary_per_run.csv`: `field`, `run`, `mean_percent` (mean of
+- `mean_over_step.csv`: `field`, `run`, `mean_percent` (mean of
   valid load-step errors for this run), `max_step_percent` (largest valid
   load-step error), `valid_steps`, `undefined_steps`.
-- `mean_of_all_sample.csv`: `field`, `step`, `mean_percent` (arithmetic
+- `mean_over_sample.csv`: `field`, `step`, `mean_percent` (arithmetic
   mean of valid errors over all runs at that load step), `valid_runs`,
   `undefined_runs`. This is not a pooled node-wise L2 norm.
-- `summary.csv`: `field`, `mean_percent` (mean of all valid run-step
+- `mean_over_sample_over_step.csv`: `field`, `mean_percent` (mean of all valid run-step
   errors), `max_step_percent` (largest single run-step error),
   `worst_run` (run with the highest mean step error),
   `worst_run_mean_percent` (that run's mean error), `total_runs`,
-  `valid_frames`, `undefined_frames` (run-step observations).
+  `valid_frames`, `undefined_frames` (run-step observations). It contains
+  one overall mean `mean_percent` value per response field.
 - `training/training_loss.csv`: `epoch` (1-based training epoch),
   `training_loss` (training MSE on normalized targets).
 
+The overall mean is computed over all valid run-step observations.
 If all runs have the same number of valid steps, the overall mean in
-`summary.csv` is also the mean of per-run means. Undefined relative errors
+`mean_over_sample_over_step.csv` is also the mean of per-run means. Undefined relative errors
 are flagged, omitted from means, and included in the respective counts.
 
 ## Metric
