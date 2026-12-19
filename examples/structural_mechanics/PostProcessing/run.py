@@ -26,7 +26,7 @@ from PostProcessing.readers.vtp_reader import (
     SUPPORTED_FIELDS, find_frame_pairs, load_frame_fields
 )
 from PostProcessing.plotting.plot_error import (
-    plot_mean_by_step, plot_run_errors
+    plot_mean_of_all_sample, plot_run_errors
 )
 from PostProcessing.plotting.plot_training_loss import (
     export_training_loss, find_training_log
@@ -52,7 +52,7 @@ def _json_number(value):
 
 def evaluate_relative_l2(
     output_dir: Path, fields: list[str], result_dir: Path,
-    selected_runs: list[str] | None, generate_plots: bool
+    generate_plots: bool
 ) -> dict:
     pairs = find_frame_pairs(output_dir)
     records: list[dict] = []
@@ -106,7 +106,7 @@ def evaluate_relative_l2(
             "valid_runs": len(valid), "undefined_runs": len(values) - len(valid)
         })
     _write_csv(
-        result_dir / "mean_by_step.csv", step_rows,
+        result_dir / "mean_of_all_sample.csv", step_rows,
         ["field", "step", "mean_percent", "valid_runs", "undefined_runs"]
     )
 
@@ -135,8 +135,26 @@ def evaluate_relative_l2(
     )
 
     if generate_plots:
-        plot_run_errors(records, fields, result_dir / "plots", selected_runs)
-        plot_mean_by_step(records, fields, result_dir / "mean_by_step.png")
+        # Plot every evaluated sample at the same level as the CSV files.
+        run_plots = plot_run_errors(records, fields, result_dir)
+        plot_mean_of_all_sample(
+            records, fields, result_dir / "mean_of_all_sample.png"
+        )
+
+        # Clean obsolete outputs from the previous three-sample layout.
+        # Only remove matching auto-generated PNGs; preserve unexpected files.
+        for old_name in ("mean_by_step.csv", "mean_by_step.png"):
+            (result_dir / old_name).unlink(missing_ok=True)
+        legacy_dir = result_dir / "plots"
+        if legacy_dir.is_dir():
+            generated_names = {path.name for path in run_plots}
+            for old_plot in legacy_dir.iterdir():
+                if old_plot.is_file() and old_plot.name in generated_names:
+                    old_plot.unlink()
+            try:
+                legacy_dir.rmdir()
+            except OSError:
+                print(f"NOTE: {legacy_dir} contains other files; left unchanged.")
 
     print(f"Relative L2: {len(pairs)} paired VTP frames, "
           f"{len({p.run for p in pairs})} runs, fields={fields}")
@@ -177,10 +195,6 @@ def _parse_args() -> argparse.Namespace:
         "--no-plots", action="store_true",
         help="Calculate CSVs only."
     )
-    parser.add_argument(
-        "--plot-runs", nargs="+", default=None,
-        help="Run IDs for per-run plots (default: best/median/worst by first metric field)."
-    )
     return parser.parse_args()
 
 
@@ -209,7 +223,7 @@ def main() -> None:
         fields = list(dict.fromkeys(args.relative_l2))
         report["relative_l2"] = evaluate_relative_l2(
             output, fields, destination / "relative_l2",
-            args.plot_runs, not args.no_plots
+            not args.no_plots
         )
 
     if "relative_l2" not in report and "training" not in report:
