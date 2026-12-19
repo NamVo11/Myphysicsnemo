@@ -26,7 +26,7 @@ from PostProcessing.readers.vtp_reader import (
     SUPPORTED_FIELDS, find_frame_pairs, load_frame_fields
 )
 from PostProcessing.plotting.plot_error import (
-    plot_mean_over_sample, plot_run_errors
+    plot_mean_over_sample, plot_mean_over_step, plot_run_errors
 )
 from PostProcessing.plotting.plot_training_loss import (
     export_training_loss, find_training_log
@@ -139,6 +139,9 @@ def evaluate_relative_l2(
         run_plots = plot_run_errors(records, fields, result_dir)
         plot_mean_over_sample(
             records, fields, result_dir / "mean_over_sample.png"
+        )
+        plot_mean_over_step(
+            run_rows, fields, result_dir / "mean_over_step.png"
         )
 
         # Clean obsolete outputs from the previous three-sample layout.

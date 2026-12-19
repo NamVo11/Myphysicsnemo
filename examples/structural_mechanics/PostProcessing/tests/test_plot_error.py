@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from PostProcessing.plotting.plot_error import (
-    plot_run_errors, plot_mean_over_sample
+    plot_run_errors, plot_mean_over_sample, plot_mean_over_step
 )
 
 
@@ -34,6 +34,20 @@ class AllSamplePlotTests(unittest.TestCase):
             output = root / "mean_over_sample.png"
             plot_mean_over_sample(records, ["disp", "stress", "strain"], output)
             self.assertTrue(output.is_file())
+
+            summary_rows = [
+                {"run": run, "field": field, "mean_percent": bias + 1.5}
+                for run, bias in (
+                    ("Run012", 1.0), ("Run123", 2.0),
+                    ("Run176", 3.0), ("Run200", 4.0)
+                )
+                for field in ("disp", "stress", "strain")
+            ]
+            summary_image = root / "mean_over_step.png"
+            plot_mean_over_step(
+                summary_rows, ["disp", "stress", "strain"], summary_image
+            )
+            self.assertTrue(summary_image.is_file())
 
 
 if __name__ == "__main__":

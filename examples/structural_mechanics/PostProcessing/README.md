@@ -42,6 +42,7 @@ Results are written directly under:
       relative_l2/mean_over_sample_over_step.csv
       relative_l2/RunXXX.png (one per sample)
       relative_l2/mean_over_sample.png
+      relative_l2/mean_over_step.png
       evaluation_summary.json
 
 
@@ -53,6 +54,9 @@ Results are written directly under:
 - `mean_over_step.csv`: `field`, `run`, `mean_percent` (mean of
   valid load-step errors for this run), `max_step_percent` (largest valid
   load-step error), `valid_steps`, `undefined_steps`.
+  `mean_over_step.png` groups these per-run means by categorical sample ID;
+  each response has its own bars. Lines are intentionally not used, since
+  adjacent Run IDs are not a continuous parameter axis.
 - `mean_over_sample.csv`: `field`, `step`, `mean_percent` (arithmetic
   mean of valid errors over all runs at that load step), `valid_runs`,
   `undefined_runs`. This is not a pooled node-wise L2 norm.
